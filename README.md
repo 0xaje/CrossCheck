@@ -42,7 +42,7 @@ For each asset, the admin chooses:
 
 Crosscheck implements the part of the standard Stellar price-oracle interface (SEP-40) that lending pools use: `base`, `assets`, `decimals` and `lastprice`. Blend v2 pools use it with no changes to Blend.
 
-## Status (14 Dec 2026, work in progress)
+## Status (15 Dec 2026, work in progress)
 
 **Crosscheck runs on Stellar testnet only. Mainnet is on the roadmap.**
 
@@ -53,7 +53,9 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 | `contracts/chainlink-adapter`: makes Chainlink's Stellar Data Feeds readable in the standard format | Built; 2 tests; on testnet |
 | `contracts/demo-oracle`, `contracts/faucet`: **demo only**, for *Try the attack* | Built; 4 + 3 tests; on testnet |
 | Blend v2 integration | Proven in tests with Blend's own contracts, and on testnet with a live pool |
-| Attack replay | Runs in `cargo test`, and **on testnet**: a visitor moved the demo price 100×, the single-source demo pool lent 3,000 tUSDC against about $59 of collateral, and the Crosschecked demo pool refused (`docs/EVIDENCE.md`) |
+| Attack replay | Runs in `cargo test`, and **on testnet**: a visitor moved the demo price 100×, the single-source demo pool lent 3,000 tUSDC against about $59 of collateral, and the Crosschecked demo pool refused. The refusal is a **failed transaction on the ledger** with its reason (`docs/EVIDENCE.md`) |
+| Evidence | Every claim in `docs/EVIDENCE.md` links to a testnet transaction: verdicts recorded with `refresh`, refusals recorded as failed transactions (timelock, attack, faucet) via `scripts/evidence/` |
+| Stellar Registry | Registered as `unverified/crosscheck` on testnet |
 | *Check a pool* web page | Planned |
 | Pool setup for admins | Planned |
 
@@ -69,6 +71,7 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 | Chainlink adapter | `CCGTZ374FPK5LYZDVHWPSNR2TISHCS3LYZBDRX7CPCDWTLUVWPZNB5BR` |
 | RedStone adapter | `CAT3YOTIGO3EO4GIOUZQNEGKCG6QPGFEG4BIGVFTFIZ3FEHOU5JNJY5L` |
 | Blend v2 pool "Crosschecked" (price source = Crosscheck) | `CCEAGQIOLTGRHBQAV5QU3K6ZEKIEM4P7QUWMTX55O7QM47IZKVBVVAYQ` |
+| Stellar Registry name (testnet, open "unverified" channel) | `unverified/crosscheck` → Crosscheck |
 | Other contracts, tokens and the first version (v1) | see `deployments/testnet.env` and `docs/EVIDENCE.md` |
 
 **A borrow priced through Crosscheck (3 sources):** 1 tBTC collateral → 10,000 tUSDC, tx [`14d256b8…`](https://stellar.expert/explorer/testnet/tx/14d256b8991872f5eba1d2679a36263a4428502449cba29b4a18948b994eb84d). It used 15.0M CPU instructions against testnet's 400M per-transaction limit.

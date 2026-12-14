@@ -31,7 +31,7 @@ A second build in a separate folder gave the same three hashes. Checked on Windo
 - ETH/USD `0x01d585327c000332000000000000000000000000000000000000000000000000`
 - USDC/USD `0x01a80ff216000332000000000000000000000000000000000000000000000000`
 
-Read through the deployed adapter (simulation, ~22:14 UTC), the prices matched Chainlink's proxy exactly: BTC 46,468.35 (round time 1797284999), ETH 1,422.06, USDC 0.99983. The adapter returns no price for XLM, which Chainlink doesn't list.
+**On the ledger, the adapter passes Chainlink's price through unchanged:** in the attack-borrow transaction [`e09db9df…`](https://stellar.expert/explorer/testnet/tx/e09db9df10ad8c5be9fdab1457875b547b28af7afd96c9b4a3cfcc2c2c0cbb36), the proxy's `latest_round` for USDC answered `99983366` and the adapter's `lastprice` returned `99983366` (both 8 dp, round time 1797278819). The adapter returns no price for XLM, which Chainlink doesn't list (covered by tests).
 
 **Chainlink testnet update rhythm** (last 6 rounds, read from the proxy with `get_round`): BTC and ETH gaps up to about 6,400 s; USDC exactly about every 86,355 s (24 h). This is why Chainlink sources use a 25-hour heartbeat.
 
@@ -44,19 +44,21 @@ Each feed uses three sources and needs **2 of 3 fresh**, all fresh ones within *
 | Source | Contract | Heartbeat |
 |---|---|---|
 | Reflector external CEX & DEX | `CCYOZJ…RN63` | 900 s |
-| RedStone, via our adapter | `CA5P2C…RYAP` | 86,400 s |
+| RedStone, via our adapter | `CAT3YO…JY5L` (since the switch below; was `CA5P2C…RYAP`) | 86,400 s |
 | Chainlink, via our adapter | `CCGTZ3…B5BR` | 90,000 s |
 
 Assets: `Other(BTC)`, `Other(ETH)`, `Stellar(tBTC)` priced as BTC, `Stellar(tUSDC)` priced as USDC.
 
-**Verdicts read live** (simulation, 14 Dec 2026 ~22:14 UTC). All four were "Prices agree", with all three sources fresh:
+**Verdicts recorded on the ledger** (`refresh` transactions sent by the borrower account, 14 Dec 2026 23:42 UTC, right after the switch). Each transaction's return value, read back with RPC `getTransaction`, holds the verdict and every source's reading. All four: **verdict 0, "Prices agree"**, all three sources fresh (status 0):
 
-| Asset | Median | Gap between sources |
-|---|---|---|
-| BTC | 46,405.88 | 13 bps |
-| ETH | 1,423.49 | 10 bps |
-| tBTC | 46,405.88 | 13 bps |
-| tUSDC | 0.9998 | 0 bps |
+| Asset | Median | Reflector | RedStone (new adapter) | Chainlink | Gap | Ledger | Tx |
+|---|---|---|---|---|---|---|---|
+| BTC | 45,574.08 | 45,637.39 | 45,574.08 | 45,564.72 | 13 bps | 6253616 | [`6809f209…`](https://stellar.expert/explorer/testnet/tx/6809f209024997727eb66a62a8f1e845350265fac769f926783df1fc88cc3ded) |
+| ETH | 1,381.01 | 1,383.14 | 1,381.01 | 1,380.07 | 15 bps | 6253618 | [`0b40a3f7…`](https://stellar.expert/explorer/testnet/tx/0b40a3f79b1812296ef403d3bea95a2d69e208a152b7a3224d345fea61aa807d) |
+| tBTC | 45,574.08 | 45,637.39 | 45,574.08 | 45,564.72 | 13 bps | 6253620 | [`ae6a0fb7…`](https://stellar.expert/explorer/testnet/tx/ae6a0fb72272919f852b591eeab581e576f0083ba9831ce086c6ebb299189e69) |
+| tUSDC | 0.9998 | 0.9998 | 0.9998 | 0.9998 | 0 bps | 6253622 | [`0ba5b45e…`](https://stellar.expert/explorer/testnet/tx/0ba5b45efec1bc0aa889971d67c736a62b3adc294db1716f763ce0a04b6517f2) |
+
+Source times (ledger seconds): Reflector 1797291600, RedStone 1797291060, Chainlink 1797290459 (BTC), 1797290339 (ETH), 1797278819 (USDC). Prices in Crosscheck's 7 decimals.
 
 ## Timelock in use: switching to the rebuilt RedStone adapter
 
@@ -64,13 +66,13 @@ The first feed change after deployment, done in public through the 3,600 s timel
 
 | Asset | Queued by admin (2026-12-14 UTC) | Unlocks (ledger time) | Applied |
 |---|---|---|---|
-| `Other(BTC)` | [`39a17a8f…`](https://stellar.expert/explorer/testnet/tx/39a17a8f0067b3f34b4597550c992bfa3fcdc3ef91051be409f82f88a0e1f48f) 22:39:28 | 1797291568 | pending |
-| `Other(ETH)` | [`0192812e…`](https://stellar.expert/explorer/testnet/tx/0192812eba016c8b2ad4f7518153a155835fe265e0657ba1935f151900f4747b) 22:39:38 | 1797291578 | pending |
-| `Stellar(tBTC)` | [`57882a11…`](https://stellar.expert/explorer/testnet/tx/57882a115e0d732b57870994801decc7df2e091d704b6e2ae8a0a46ff0ce1388) 22:39:48 | 1797291588 | pending |
-| `Stellar(tUSDC)` | [`38008d15…`](https://stellar.expert/explorer/testnet/tx/38008d15696ca8e3c2e4a999205b4457d710eb7a1c27673339956a0ac19b0d96) 22:39:58 | 1797291598 | pending |
+| `Other(BTC)` | [`39a17a8f…`](https://stellar.expert/explorer/testnet/tx/39a17a8f0067b3f34b4597550c992bfa3fcdc3ef91051be409f82f88a0e1f48f) 22:39:28 | 1797291568 | by borrower [`d4d13a83…`](https://stellar.expert/explorer/testnet/tx/d4d13a83c4eb01c9156bb9fffc4ad4dce8ba3efc0e8f0ec550da88e42d54ec71) |
+| `Other(ETH)` | [`0192812e…`](https://stellar.expert/explorer/testnet/tx/0192812eba016c8b2ad4f7518153a155835fe265e0657ba1935f151900f4747b) 22:39:38 | 1797291578 | by borrower [`92371afb…`](https://stellar.expert/explorer/testnet/tx/92371afbcb8e514bd91e41a1bb82052fff3483082d2c21dc7b0b6b4d74454c84) |
+| `Stellar(tBTC)` | [`57882a11…`](https://stellar.expert/explorer/testnet/tx/57882a115e0d732b57870994801decc7df2e091d704b6e2ae8a0a46ff0ce1388) 22:39:48 | 1797291588 | by borrower [`d7864067…`](https://stellar.expert/explorer/testnet/tx/d7864067eabe5e74dd1e19b00bf0f1c24340b14df08761352649709b5d73edb2) |
+| `Stellar(tUSDC)` | [`38008d15…`](https://stellar.expert/explorer/testnet/tx/38008d15696ca8e3c2e4a999205b4457d710eb7a1c27673339956a0ac19b0d96) 22:39:58 | 1797291598 | by borrower [`a53439cf…`](https://stellar.expert/explorer/testnet/tx/a53439cf0f52dd299874423bcb2db86b179336c3f68ca24959566d8f4a527dcc) |
 
 - **The lock holds, on the ledger:** an `apply` for ETH sent by the borrower account before the unlock time is recorded as **FAILED** in ledger 6253351 (23:20:08 UTC), with Crosscheck (`CDS5XO…`) error **#6 = `StillLocked`**: [`c8b8d6d2…`](https://stellar.expert/explorer/testnet/tx/c8b8d6d28fcbbd127c88136644951fea6593d27b5fed06ff6fe10e07e9fc4cbe). It was built without simulation (`scripts/evidence/`) so that the refusal is recorded.
-- **Anyone can apply:** once unlocked, the changes are applied from the borrower account, not the admin.
+- **Anyone can apply:** once unlocked, all four changes were applied from the borrower account, not the admin (23:41 UTC). Afterwards every feed lists `CAT3YO…` as its RedStone source, and the verdicts above were recorded through it.
 
 ## Crosschecked pool (current): setup and use
 
@@ -86,7 +88,7 @@ The first feed change after deployment, done in public through the 3,600 s timel
 
 **Resource cost:**
 - The borrow transaction used **15,035,605 CPU instructions**, decoded from its envelope (v1 with two sources: 9,726,711). Testnet's per-transaction limit is 400M ([Stellar Lab network limits](https://lab.stellar.org/network-limits), read 14 Dec 2026).
-- One Crosscheck read with three live sources cost **6,053,024** instructions in simulation (minimum resource fee 0.0016 XLM). The Reflector read alone was 807,682 and the Chainlink adapter read 2,489,939.
+- A Crosscheck `refresh` with three live sources, on the ledger: CPU budget declared in the transaction and accepted by the network 5.46M–5.93M instructions; fee charged 0.0011–0.0225 XLM (the four transactions above; the higher fees include one-time storage writes).
 
 ## Try the attack (demo only): deployed and run on testnet
 
@@ -142,9 +144,17 @@ The verdicts in the first and third rows were read back from Stellar's RPC (`get
 | Price reset | — | — | [`6e5fd4bc…`](https://stellar.expert/explorer/testnet/tx/6e5fd4bc2338eebc2ec533f3a81fa320986a11300c06a9176ff5772a6ebf7063) |
 | **Visitor claims from the faucet a second time** | 6253386 (23:23:03) | **FAILED**, faucet `CBHVLF…` error **#2 = `TooSoon`** | [`5da265f8…`](https://stellar.expert/explorer/testnet/tx/5da265f8c062e4cdc9fc415a02eac8e9e48e74ecd05e5584bcf609a1f6c86270) |
 
+## Name in the Stellar Registry (testnet)
+
+Crosscheck is registered by name in the official Stellar Registry, so tools can find it as `unverified/crosscheck` instead of by address.
+
+- The Registry's main ("verified") list on testnet (`CAAXJE…HI4M`, the ID built into `stellar-registry-cli`) has a manager who must approve every new name. Its open channel `unverified` (`CDBL7MNO7UI5OAAIC67UIWKQ4P3S6RVQSFCQXUHUW6TOFCXSYRPNHY4S`) has no manager; the owner signs.
+- `register_contract(crosscheck, CDS5XO…, owner = admin)`, 14 Dec 2026 23:37 UTC: [`9d45f65c…`](https://stellar.expert/explorer/testnet/tx/9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19). Same contract call the official CLI's `register-contract` makes.
+- Lookup afterwards: `fetch_contract_id("crosscheck")` → `CDS5XO4H5AW2TUS3ODDWWZKTI6SS3KJ7PIIW2QI5J4RJIYJM6PABOSPM`; `fetch_contract_owner` → admin `GC5GYM…YUR`.
+
 ## First version (v1), kept as a record
 
-The first deployment, before the timelock and the third source. Its contracts are still live on testnet, and nothing below has been changed since it was recorded.
+The first deployment, before the timelock and the third source. Its contracts are still live on testnet, and nothing below has been changed since it was recorded. It was written before the on-chain-only rule: its linked transactions are real, but its verdict readings and read costs were simulations (labelled where they appear) and are not used as evidence for the current version.
 
 ### v1 contracts
 
