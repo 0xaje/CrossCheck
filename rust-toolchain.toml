@@ -1,0 +1,5 @@
+# Pinned so anyone can rebuild the contracts and get the same WASM hashes
+# that are deployed on testnet (see docs/EVIDENCE.md).
+[toolchain]
+channel = "1.100.1"
+targets = ["wasm32v1-none"]

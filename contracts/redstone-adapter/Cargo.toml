@@ -1,0 +1,16 @@
+[package]
+name = "redstone-adapter"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Exposes RedStone per-asset price feed contracts through the SEP-40 lastprice interface."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

@@ -1,0 +1,4 @@
+# Same bytes on every machine: LF line endings (bash scripts need them),
+# and the Blend release WASMs stay byte-for-byte as shipped.
+* text=auto eol=lf
+*.wasm binary

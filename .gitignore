@@ -1,0 +1,4 @@
+target/
+**/test_snapshots/
+.stellar/
+node_modules/
