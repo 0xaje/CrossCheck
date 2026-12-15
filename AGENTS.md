@@ -17,6 +17,9 @@ cargo test                         # all contract tests (48, incl. property test
 stellar contract build             # build WASM (wasm32v1-none)
 bash scripts/deploy-blend-testnet.sh       # step 1: Blend infrastructure + test tokens (see header)
 bash scripts/deploy-crosscheck-testnet.sh  # step 2: adapters, Crosscheck, pool, one borrow
+bash scripts/deploy-demo-testnet.sh        # step 3: demo pools, demo feed, faucet
+cd web && npm install && npm run dev       # website on http://localhost:5173 (reads testnet live)
+cd web && npm run build                    # type-check + static build in web/dist
 ```
 
 - **Windows:** set `CARGO_TARGET_DIR` to a short path, or linking fails with `LNK1104`.
@@ -33,7 +36,9 @@ contracts/redstone-adapter/  SEP-40 view over RedStone's testnet feeds
 contracts/chainlink-adapter/ SEP-40 view over Chainlink's Stellar Data Feeds proxy
 contracts/demo-oracle/       DEMO ONLY: price feed visitors can move for a few minutes (Try the attack)
 contracts/faucet/            DEMO ONLY: test-token faucet, no admin
-scripts/                     reproducible testnet deployment
+scripts/                     reproducible testnet deployment; scripts/evidence/ records refusals as failed txs
+web/                         website (Vite + React + TypeScript, Stellar Wallets Kit, @stellar/stellar-sdk);
+                             addresses in web/src/lib/config.ts must match deployments/testnet.env
 deployments/testnet.env      live contract IDs (public addresses only)
 docs/EVIDENCE.md             every tx hash, contract ID and measurement backing a claim
 MASTER_PLAN.md               product, plan, decisions, change log

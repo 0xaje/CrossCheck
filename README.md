@@ -56,6 +56,7 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 | Attack replay | Runs in `cargo test`, and **on testnet**: a visitor moved the demo price 100×, the single-source demo pool lent 3,000 tUSDC against about $59 of collateral, and the Crosschecked demo pool refused. The refusal is a **failed transaction on the ledger** with its reason (`docs/EVIDENCE.md`) |
 | Evidence | Every claim in `docs/EVIDENCE.md` links to a testnet transaction: verdicts recorded with `refresh`, refusals recorded as failed transactions (timelock, attack, faucet) via `scripts/evidence/` |
 | Stellar Registry | Registered as `unverified/crosscheck` on testnet |
+| Website (`web/`) | Built, runs locally; not yet hosted. **Home** with a live view of all three sources (read from the ledger every 20 s), **Try the attack** (visitors replay it with their own wallet; the refused borrow is recorded on-chain as a failed transaction), **Evidence** (checks every linked transaction against the ledger on load), **Integrate** |
 | *Check a pool* web page | Planned |
 | Pool setup for admins | Planned |
 
@@ -81,6 +82,9 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 - Their hashes match Blend's own testnet deployment: pool `a41fc53d…`, backstop `c1f4502a…`, factory `31328050…`, emitter `438a5528…`.
 
 ## How to run
+
+**Website:** `cd web && npm install && npm run dev`, then open http://localhost:5173. It reads testnet directly; no backend, no keys. Wallet actions are signed in the visitor's own wallet.
+
 
 Requirements: Rust with the `wasm32v1-none` target (the exact version, 1.100.1, is pinned in `rust-toolchain.toml` and installs automatically), and Stellar CLI 30.x. Contracts use soroban-sdk 30.0.0. `stellar contract build` reproduces the exact WASM hashes deployed on testnet (listed in `docs/EVIDENCE.md`).
 
