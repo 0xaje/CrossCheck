@@ -6,7 +6,7 @@ const Attack = lazy(() => import("./pages/Attack"));
 const CheckPool = lazy(() => import("./pages/CheckPool"));
 const Launch = lazy(() => import("./pages/Launch"));
 const Evidence = lazy(() => import("./pages/Evidence"));
-const Integrate = lazy(() => import("./pages/Integrate"));
+const Developers = lazy(() => import("./pages/Developers"));
 import { C, REPO, explorerContract } from "./lib/config";
 import { useLedger } from "./lib/live";
 import { connect, short, useWallet } from "./lib/wallet";
@@ -17,7 +17,8 @@ const ROUTES: Record<string, { title: string; el: React.ComponentType }> = {
   check: { title: "Check a pool", el: CheckPool },
   launch: { title: "Launch a pool", el: Launch },
   evidence: { title: "Evidence", el: Evidence },
-  integrate: { title: "Integrate", el: Integrate },
+  developers: { title: "Developers", el: Developers },
+  integrate: { title: "Developers", el: Developers }, // old links keep working
 };
 const route = () => window.location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
 
@@ -76,8 +77,8 @@ export default function App() {
           <a className="brand" href="#/"><Logo /> crosscheck</a>
           <div className="nav-wrap">
             <nav className="nav" aria-label="Main">
-              {Object.entries(ROUTES).filter(([k]) => k).map(([k, v]) => (
-                <a key={k} href={`#/${k}`} className={r === k ? "on" : ""} aria-current={r === k ? "page" : undefined}>{v.title}</a>
+              {Object.entries(ROUTES).filter(([k]) => k && k !== "integrate").map(([k, v]) => (
+                <a key={k} href={`#/${k}`} className={r === k || (k === "developers" && r === "integrate") ? "on" : ""} aria-current={r === k ? "page" : undefined}>{v.title}</a>
               ))}
               <span className="nav-ledger" title="Every number on this site is read live from Stellar testnet">
                 <i className="ping" />{ledger ? `testnet · ${ledger.toLocaleString()}` : "testnet"}
@@ -118,7 +119,7 @@ export default function App() {
             <div>
               <h4>Developers</h4>
               <ul>
-                <li><a href="#/integrate">Integrate</a></li>
+                <li><a href="#/developers">Developers</a></li>
                 <li><a href={REPO} target="_blank" rel="noreferrer">Source on GitHub</a></li>
                 <li><a href={explorerContract(C.crosscheck)} target="_blank" rel="noreferrer">Contract on explorer</a></li>
               </ul>

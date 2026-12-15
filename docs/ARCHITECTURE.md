@@ -52,7 +52,7 @@ Vite + React + TypeScript, a static build (`npm run build` → `web/dist`) that 
 | `lib/live.ts` | Live hooks: the verdict every 20 s, the latest ledger, a transaction looked up on Horizon |
 | `lib/pools.ts` | *Check a pool*: reads any Blend v2 pool (mainnet read-only, or testnet), its reserves and oracle, second opinions from Reflector and RedStone, and DEX depth from Horizon |
 | `lib/evidence.ts` | The transactions behind every claim, checked against the ledger when the Evidence page opens |
-| `pages/` | Home, Try the attack, Check a pool, Launch a protected pool, Evidence, Integrate |
+| `pages/` | Home, Try the attack, Check a pool, Launch a protected pool, Evidence, Developers |
 
 ## Developer kit (`packages/crosscheck-client`)
 

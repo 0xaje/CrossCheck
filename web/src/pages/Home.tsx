@@ -237,7 +237,7 @@ export default function Home() {
             <p className="lead">Anything that reads one SEP-40 oracle can read Crosscheck instead. Our testnet Blend pool is priced this way, on Blend's release contracts, unmodified. Or launch your own, with your own Crosscheck, from your wallet.</p>
             <div className="ctas">
               <a className="btn primary" href="#/launch">Launch a protected pool <Arrow /></a>
-              <a className="btn" href="#/integrate">Integration guide</a>
+              <a className="btn" href="#/developers">Developer docs</a>
               <a className="btn" href={REPO} target="_blank" rel="noreferrer">Source on GitHub ↗</a>
             </div>
           </div>

@@ -2,6 +2,7 @@
 // Each case below is one of the contract's own unit tests (contracts/crosscheck/src/test.rs), with the
 // same prices, decimals, ages, settings and expected results. Run: node scripts/test-verdict.ts (Node 22.18+).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { evaluate, median, STATUS as S, VERDICT as V, type Feed, type Raw } from "../src/lib/verdict.ts";
 
 const NOW = 1_000_000n;
@@ -16,6 +17,15 @@ const statuses = (r: ReturnType<typeof evaluate>) => r.readings.map((x) => x.sta
 
 let n = 0;
 const test = (name: string, fn: () => void) => { fn(); n++; console.log("ok", name); };
+
+// The numeric codes must be the contract's: read them from its source.
+test("status_and_verdict_codes_match_lib_rs", () => {
+  const rs = readFileSync(new URL("../../contracts/crosscheck/src/lib.rs", import.meta.url), "utf8");
+  const codes = (name: string) => Object.fromEntries([...rs.slice(rs.indexOf(`pub enum ${name} {`)).split("}")[0].matchAll(/(\w+) = (\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  assert.deepEqual(codes("SourceStatus"), { Ok: 0, Missing: 1, Stale: 2, Invalid: 3, Outlier: 4 });
+  assert.deepEqual(codes("SourceStatus"), { ...S });
+  assert.deepEqual(codes("Verdict"), { ...V });
+});
 
 test("median_of_three_normalized", () => {
   const r = evaluate(three, [a(12_133_176_153_073n), b(12_150_134n, NOW - 236n), c(1_214_000n)], NOW);

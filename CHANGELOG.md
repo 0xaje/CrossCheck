@@ -1,0 +1,38 @@
+# Changelog
+
+What changed, newest first. Contract versions are separate deployments on Stellar testnet; every earlier version is kept live as a record. Transactions for each claim are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+
+## Website and developer kit
+
+### 15 Dec 2026
+- **Developers area** replaces Integrate: a docs sidebar, editor-style code panels (file tabs, line numbers, copy, download), a quickstart in the CLI, TypeScript, the plain SDK and Rust, the interface with types, verdict steps and errors, Blend integration, the TypeScript client, `llms.txt` and `skill.md` shown in full, security and limits, and this changelog. Old `#/integrate` links still work.
+- **Fix:** the preview's source status codes now match the contract (1 missing, 2 stale). A test reads them from `lib.rs`.
+- **Launch a protected pool:** choose the assets (tUSDC, tBTC, tXLM), each asset's sources and their maximum ages, the agreement band, how many sources must agree, the collateral factor and the timelock, within fixed limits. A live preview shows the verdict each asset would get right now, using Crosscheck's rule ported to TypeScript (`web/src/lib/verdict.ts`). The port is checked against 15 of the contract's own test cases in CI.
+- **Hosting:** live at [crosscheck-five-flame.vercel.app](https://crosscheck-five-flame.vercel.app) (Vercel, free plan), deployed on every push to `main`.
+- **Evidence archive:** every transaction cited in `docs/EVIDENCE.md` is saved with its signed envelope, result and effects in [`docs/evidence-archive/`](docs/evidence-archive/README.md). `scripts/evidence/verify.mjs` checks them offline, including after a testnet reset; CI runs it.
+- **Accurate numbers:** the Home page's transaction count is read from the archive at build time, and CI fails if the test count it shows differs from what `cargo test` runs.
+- **CI:** GitHub actions moved to their Node 24 versions.
+- **Launch a protected pool (first version):** deploys your own Crosscheck and a Blend v2 pool priced by it from your wallet. It also brought a demo faucet for backstop tokens.
+- **Developer kit:** a TypeScript client generated from the deployed contract (`packages/crosscheck-client`) with a runnable example, plus `llms.txt` and `skill.md` for AI agents.
+- **Website:** Home with live verdicts, Try the attack, Check a pool (mainnet read-only and testnet), Evidence (each transaction checked against the ledger), and Integrate.
+
+## Contracts
+
+### Crosscheck v3 · 15 Dec 2026 · `CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2`
+- **Majority rule.** Prices from a strict majority of fresh sources that agree within the band set the median. Sources outside it are outvoted and reported (status 4, `Outlier`). With no majority there is no price.
+  - In v2, one outlier among three sources removed the price, which paused borrowing and liquidations alike.
+- Maximum source age capped at 86,400 s, because Blend refuses older prices. The Chainlink sources use 86,400 s (previously 90,000).
+- The interface is unchanged (SEP-40 plus `check`, `refresh`, the timelock and the admin hand-over), so pools need no changes.
+- Tests: 44 in the Crosscheck crate, including 7 new ones for the majority rule; 55 in the workspace. A coverage-guided fuzz target runs in CI.
+- Registered as `unverified/crosscheck` in the Stellar Registry (testnet), now pointing at v3.
+
+### Crosscheck v2 · 14 Dec 2026 · `CDS5XO4H5AW2TUS3ODDWWZKTI6SS3KJ7PIIW2QI5J4RJIYJM6PABOSPM`
+- Moved to soroban-sdk 30.0.0. Tests load Blend v2's unmodified release contracts.
+- Feed changes wait behind a timelock (1 h on testnet). Anyone may apply a change once it unlocks; the admin may cancel it.
+- The admin role moves in two steps: the new admin must sign to accept.
+- Optional fallback per feed (`hold_secs`, up to 1 h): serves only the last price the sources agreed on. Off on our feeds.
+- Third source added: a Chainlink adapter (SEP-40 view over Chainlink's Data Feeds proxy on testnet).
+- Rebuilds reproduce the deployed code byte for byte; the hashes are in `deployments/wasm-hashes.txt`.
+
+### Crosscheck v1 · 14 Dec 2026 · `CCHCWJM2KBPC2JPNBG4I7LJYX6ZQODK2IR5AUDSBUOWG3PDEPCPXAGUO`
+- First version: two sources (Reflector and RedStone through an adapter), median within a 2% band, a maximum age per source, and no price when they disagree.

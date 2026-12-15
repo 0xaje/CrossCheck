@@ -4,8 +4,8 @@
 // The contract is the authority: once deployed, its own `check` is what a pool sees.
 // Tested against the contract's rule by web/scripts/test-verdict.ts (run in CI).
 
-export const VERDICT = { Ok: 0, TooFewFresh: 1, Disagreement: 2 } as const;
-export const STATUS = { Ok: 0, Stale: 1, Missing: 2, Invalid: 3, Outlier: 4 } as const;
+export const VERDICT = { Ok: 0, TooFewFresh: 1, Disagreement: 2 } as const; // Verdict in lib.rs
+export const STATUS = { Ok: 0, Missing: 1, Stale: 2, Invalid: 3, Outlier: 4 } as const; // SourceStatus in lib.rs
 export const FUTURE_TOLERANCE = 60n;
 
 /** One source's answer as read from the ledger: undefined when it returned no price or failed. */

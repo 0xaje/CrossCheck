@@ -3,7 +3,7 @@
 > **What this file is:** the single source of truth for what we are building, why, how, and in what order. If anything is unclear later, come back here first.
 >
 > **Owners:** the two partners (founder plus Claude as engineering and design partner).
-> **Status:** 15 Dec 2026. Decisions D1–D8 and D10 (hosting) approved; all planned pieces built on testnet. Website live on Vercel. Remaining: full Launch wizard, Developers area, MCP server, quality pass, review, submission.
+> **Status:** 15 Dec 2026. Decisions D1–D8 and D10 (hosting) approved; all planned pieces built on testnet. Website live on Vercel. Launch wizard and Developers area done. Remaining: MCP server, quality pass, review, submission.
 > **Rule:** any change to scope, architecture, contracts or plan is written into the [change log](#12-change-log) only *after* the partner approves it.
 
 ---
@@ -65,7 +65,7 @@ The rules were re-read on 14 Dec 2026: [Official Rules](https://dorahacks.io/hac
    - A guided wizard: the visitor's wallet deploys their own Crosscheck (from the installed v3 code), a Blend v2 pool through Blend's factory with it as the oracle, reserves, a backstop, and opens the pool. Ten signatures; live verdict and pool status read back from the ledger. Testnet.
    - Before signing, the visitor chooses the assets (tUSDC, tBTC, tXLM), each asset's sources and maximum ages, the band, the minimum, the collateral factor and the timelock, within fixed limits, starting from suggested settings; a live preview shows the verdict each asset would get right now (Crosscheck's rule in TypeScript, matched against the contract). Run end to end with custom choices on 15 Dec (EVIDENCE).
 5. **Evidence.** Every transaction behind a claim, checked against the ledger when the page opens.
-6. **Integrate** (to become a full Developers area, Phase 3): how it works, the interface, the TypeScript client, Blend integration, AI agents (`llms.txt`, `skill.md`), security and known limits.
+6. **Developers** (built 15 Dec, Phase 3): a docs sidebar and editor-style code panels (tabs, line numbers, copy, download). Quickstart in CLI, TypeScript, the plain SDK and Rust (the Rust example compiled against soroban-sdk 30); interface, types, verdict steps and errors; Blend integration; the TypeScript client; `llms.txt` and `skill.md` shown in full; security and limits; changelog. `#/integrate` still opens it.
 
 ### 3.3 Developer kit
 
@@ -127,7 +127,7 @@ The Resources page specifies: Protocol 30; Stellar CLI 30.0.1; Soroban Rust SDK 
                  └──────────────────┬───────────────────────┘
                                     │ simulateTransaction (free reads) · signed txs via wallet
                  Website (Vite + React · Stellar Wallets Kit · stellar-sdk), static, no backend
-                 Home · Try the attack · Check a pool · Launch a pool · Evidence · Integrate
+                 Home · Try the attack · Check a pool · Launch a pool · Evidence · Developers
 ```
 
 - **Majority rule:** a minority of bad sources is outvoted; with no majority there is no price, and no price means no lending against that asset.
@@ -171,7 +171,7 @@ The full brand kit (logo "Overlap", palette, type, components, motion, accessibi
 | 20–21 Dec | **Try the attack**: demo feed, faucet, two pools | A visitor completes it end to end with a testnet wallet | ✅ Run end to end on testnet; founder's own-wallet run still to do |
 | 22 Dec | **Check a pool** | Real pools listed with source and exit-capacity data | ✅ Done |
 | 23 Dec | **Launch a protected pool** wizard | A new pool deployed from the UI, with its tx hash recorded | ✅ Done: asset choice, suggested settings, live preview; deployed from the UI with custom choices (EVIDENCE) |
-| 24 Dec | TypeScript client, `skill.md`, `llms.txt`, Docs pages | An integration example runs | ✅ Client, example, agent files; Developers area still to build |
+| 24 Dec | TypeScript client, `skill.md`, `llms.txt`, Docs pages | An integration example runs | ✅ Done: client, example, agent files, Developers area |
 | 25 Dec | Polish: responsive, accessibility, motion, both themes | Checklist in §10 passes | ⏳ Partly (contrast fixed; keyboard and tablet checks to do) |
 | 26 Dec | Independent review as judge, security reviewer, first-time user and partner. Fix what we find. | Review notes plus fixes logged | ⏳ To do |
 | 27 Dec | Clean-clone test on a fresh machine; demo video (optional); final docs | Every command in the README works from scratch | ⏳ Clean copy tested on this machine and in CI; fresh machine to do |
@@ -264,3 +264,4 @@ Ticked only where verified; status 15 Dec.
 | 15 Dec 2026 | Evidence archive (founder approved): all 133 transactions cited in EVIDENCE.md saved with signed envelope, result and full effects (`docs/evidence-archive/`); `verify.mjs` recomputes each hash and checks each signature and result offline (133 of 133; a tampered copy fails); new CI job runs it | Founder |
 | 15 Dec 2026 | Website live on Vercel (free plan): https://crosscheck-five-flame.vercel.app, built from `web/` on every push to main; all six pages checked live, security headers and agent files served. CI actions moved to Node 24 versions | Founder |
 | 15 Dec 2026 | Launch wizard completed (Phase 2): choose assets (tUSDC, tBTC, tXLM), sources, maximum ages, band, minimum, collateral factor and timelock within fixed limits; live preview of each verdict by Crosscheck's rule ported to TypeScript (`web/src/lib/verdict.ts`, 15 contract test cases in CI, and an exact live match with v3's `check`). Run end to end on testnet with custom choices; settings read back from the ledger (EVIDENCE) | Founder |
+| 15 Dec 2026 | Developers area built (Phase 3), replacing Integrate: docs sidebar, editor-style code panels, quickstart in CLI, TypeScript, plain SDK and Rust (compiled against soroban-sdk 30), interface, types, errors, Blend integration, TypeScript client, `llms.txt` and `skill.md` in full (checked identical to the served files), security and limits, changelog. `CHANGELOG.md` added. Preview status codes fixed to the contract's (1 missing, 2 stale), with a test that reads them from `lib.rs` | Founder |
