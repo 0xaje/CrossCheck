@@ -3,7 +3,7 @@
 > **What this file is:** the single source of truth for what we are building, why, how, and in what order. If anything is unclear later, come back here first.
 >
 > **Owners:** the two partners (founder plus Claude as engineering and design partner).
-> **Status:** 15 Dec 2026. Decisions D1–D8 and D10 (hosting) approved; all planned pieces built on testnet. Website live on Vercel. Launch wizard and Developers area done. Remaining: MCP server, quality pass, review, submission.
+> **Status:** 15 Dec 2026. Decisions D1–D8 and D10 (hosting) approved; all planned pieces built on testnet. Website live on Vercel. Launch wizard, Developers area and MCP server done. Remaining: quality pass, review, submission.
 > **Rule:** any change to scope, architecture, contracts or plan is written into the [change log](#12-change-log) only *after* the partner approves it.
 
 ---
@@ -71,6 +71,7 @@ The rules were re-read on 14 Dec 2026: [Official Rules](https://dorahacks.io/hac
 
 - **TypeScript client** (`packages/crosscheck-client`, built 15 Dec), generated from the deployed contract with the Stellar JS SDK's binding generator (`stellar-js generate`), with a runnable example that reads live verdicts.
 - **`skill.md` and `llms.txt`** (built 15 Dec) so AI agents can integrate Crosscheck; also served from the website root.
+- **Read-only MCP server** (`packages/crosscheck-mcp`, built 15 Dec, founder approved, official MCP TypeScript SDK 1.32.2): `list_assets`, `get_price`, `explain_verdict`, `check_pool` (mainnet read only). No keys, no signing. A live test through the official MCP client runs in CI.
 - **Read-only CLI example:** "check this asset now" (in the README).
 
 ### 3.4 Not building (scope guard)
@@ -265,3 +266,4 @@ Ticked only where verified; status 15 Dec.
 | 15 Dec 2026 | Website live on Vercel (free plan): https://crosscheck-five-flame.vercel.app, built from `web/` on every push to main; all six pages checked live, security headers and agent files served. CI actions moved to Node 24 versions | Founder |
 | 15 Dec 2026 | Launch wizard completed (Phase 2): choose assets (tUSDC, tBTC, tXLM), sources, maximum ages, band, minimum, collateral factor and timelock within fixed limits; live preview of each verdict by Crosscheck's rule ported to TypeScript (`web/src/lib/verdict.ts`, 15 contract test cases in CI, and an exact live match with v3's `check`). Run end to end on testnet with custom choices; settings read back from the ledger (EVIDENCE) | Founder |
 | 15 Dec 2026 | Developers area built (Phase 3), replacing Integrate: docs sidebar, editor-style code panels, quickstart in CLI, TypeScript, plain SDK and Rust (compiled against soroban-sdk 30), interface, types, errors, Blend integration, TypeScript client, `llms.txt` and `skill.md` in full (checked identical to the served files), security and limits, changelog. `CHANGELOG.md` added. Preview status codes fixed to the contract's (1 missing, 2 stale), with a test that reads them from `lib.rs` | Founder |
+| 15 Dec 2026 | Read-only MCP server built (`packages/crosscheck-mcp`, official MCP TypeScript SDK 1.32.2, stdio): `list_assets`, `get_price`, `explain_verdict`, `check_pool` (testnet, or mainnet read only). No keys, simulated reads only, every tool marked read-only. Live test through the official MCP client: 8 checks pass (prices, verdict explanation, unknown asset refused, our pool seen as a Crosscheck, the demo pool and a mainnet pool seen as not, bad input refused); added to CI | Founder |

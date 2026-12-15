@@ -11,7 +11,7 @@ Lending pools need a price for every asset they lend against. Most Stellar pools
 **Who it's for:**
 - **People launching a lending pool.** Use Crosscheck as the pool's price source, or launch a protected Blend pool with your own Crosscheck from the website.
 - **People depositing in a pool.** *Check a pool* shows whether a pool's prices are crosschecked or rely on one source.
-- **Developers and AI agents.** A typed TypeScript client, [`llms.txt`](llms.txt) and an integration [`skill.md`](skill.md).
+- **Developers and AI agents.** A typed TypeScript client, a read-only [MCP server](packages/crosscheck-mcp), [`llms.txt`](llms.txt) and an integration [`skill.md`](skill.md).
 
 **Why it matters:** on 22 Feb 2026 a Blend pool lost about $10M. One thin Stellar market pushed USTRY's price from about $1.06 to about $107, and the pool trusted that single price. The pool's wrapper only compared each price with the same feed's previous price, and the manipulated price persisted across windows. On 14 Dec 2026 that pool's price source (`CD74A3…MXXR`) still read a single source.
 
@@ -60,7 +60,7 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 | Blend v2 integration | A live Blend pool priced by Crosscheck v3, with a real borrow; proven in tests with Blend's own contracts |
 | Attack replay | On testnet: the demo price was moved 100×; Crosscheck outvoted it, so the Crosschecked pool refused the 3,000 tUSDC borrow (a **failed transaction on the ledger**, Blend error #1205) and still lent honestly during the attack; the single-source pool lent 3,000 against about $59 of collateral |
 | Website (`web/`) | **Home** (live verdict ticket, read every 20 s), **Try the attack** (replay with your own wallet), **Check a pool** (any Blend v2 pool, mainnet read-only or testnet), **Launch a protected pool** (your own Crosscheck and Blend pool, from your wallet), **Evidence** (every linked transaction checked against the ledger on load), **Developers** (docs with a sidebar, code in CLI, TypeScript, plain SDK and Rust, the interface and errors, `llms.txt` and `skill.md` in full, security and limits, changelog) |
-| Developer kit | [`packages/crosscheck-client`](packages/crosscheck-client): a typed client generated from the deployed contract, with a runnable example; [`llms.txt`](llms.txt) and [`skill.md`](skill.md) for AI agents |
+| Developer kit | [`packages/crosscheck-client`](packages/crosscheck-client): a typed client generated from the deployed contract, with a runnable example; [`packages/crosscheck-mcp`](packages/crosscheck-mcp): a read-only MCP server (price, explain a verdict, check any Blend pool) that holds no keys; [`llms.txt`](llms.txt) and [`skill.md`](skill.md) for AI agents |
 | Reproducible builds and CI | `stellar contract build` reproduces the deployed code byte for byte ([`deployments/wasm-hashes.txt`](deployments/wasm-hashes.txt)); [CI](.github/workflows/ci.yml) runs every test, rebuilds and compares the hashes on Linux, fuzzes for 5 minutes, builds the website and verifies the evidence archive |
 | Stellar Registry | `unverified/crosscheck` on testnet, pointing at v3 |
 

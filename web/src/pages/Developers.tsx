@@ -143,6 +143,32 @@ stellar contract invoke --network testnet --source <admin> \\
 # Argument names come from the factory's own interface:
 stellar contract info interface --network testnet --id ${C.poolFactory}`;
 
+const mcpSetup = `cd CrossCheck/packages/crosscheck-mcp
+npm install && npm run build
+
+# Claude Code
+claude mcp add crosscheck -- node /absolute/path/to/packages/crosscheck-mcp/dist/index.js
+
+# Check it against the live ledger (official MCP client, reads only)
+npm test`;
+
+const mcpJson = `{
+  "mcpServers": {
+    "crosscheck": {
+      "command": "node",
+      "args": ["/absolute/path/to/packages/crosscheck-mcp/dist/index.js"]
+    }
+  }
+}`;
+
+const mcpOut = `> explain_verdict { "asset": "eth" }
+
+ETH: prices agree. 3 of 3 fresh source(s) agree within 2% (at least 2 needed,
+and a strict majority), so the price is their median, $1,391.5230817.
+- Reflector: $1,391.5230817, 165s old (max 900s): fresh, used
+- RedStone (adapter): $1,389.7436573, 55s old (max 86400s): fresh, used
+- Chainlink (adapter): $1,393.0004682, 661s old (max 86400s): fresh, used`;
+
 const tree = `packages/crosscheck-client/
 ├── src/                generated from the deployed contract; don't edit by hand
 │   ├── client.ts       every method, argument and return type
@@ -306,13 +332,24 @@ export default function Developers() {
 
           <Section id="agents" title="AI agents" kicker="5">
             <p>
-              Two plain-text files teach an AI agent what Crosscheck is and how to use it. They are shown here in full, and served as plain text at{" "}
-              <code>/llms.txt</code> and <code>/skill.md</code> on this site for agents that fetch them.
+              An agent can call Crosscheck through a read-only MCP server, and two plain-text files teach it what Crosscheck is and how to use it. The files are
+              shown here in full, and served as plain text at <code>/llms.txt</code> and <code>/skill.md</code> on this site for agents that fetch them.
             </p>
             <ul className="dev-list small">
               <li><b>llms.txt</b>: what Crosscheck is, its addresses, codes and limits, for a language model's context.</li>
               <li><b>skill.md</b>: step-by-step instructions for an agent to read prices, explain a verdict, or price a pool with Crosscheck.</li>
             </ul>
+            <h3>MCP server</h3>
+            <p>
+              <code>packages/crosscheck-mcp</code> gives an agent four tools over MCP: <code>list_assets</code>, <code>get_price</code>,{" "}
+              <code>explain_verdict</code> and <code>check_pool</code>. It holds no keys: every tool is a free simulated read, so it can't sign or send anything.
+            </p>
+            <CodeWindow label="Connect the MCP server" files={[
+              { name: "terminal", lang: "bash", code: mcpSetup },
+              { name: "mcp.json", lang: "json", code: mcpJson },
+              { name: "explain_verdict", lang: "text", code: mcpOut, note: "A real call through the official MCP client, 15 Dec 2026." },
+            ]} />
+            <h3>llms.txt and skill.md</h3>
             <CodeWindow label="Files for AI agents" maxHeight={540} files={[
               { name: "llms.txt", lang: "md", code: llms, download: true },
               { name: "skill.md", lang: "md", code: skill, download: true },

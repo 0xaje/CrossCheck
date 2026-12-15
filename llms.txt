@@ -17,6 +17,7 @@ Key facts:
 - [README](https://github.com/0xaje/CrossCheck/blob/main/README.md): what it does, how it works, how to run everything
 - [Integration skill](https://github.com/0xaje/CrossCheck/blob/main/skill.md): step-by-step instructions for an AI agent integrating Crosscheck
 - [TypeScript client](https://github.com/0xaje/CrossCheck/tree/main/packages/crosscheck-client): typed client generated from the deployed contract, with a runnable example
+- [MCP server](https://github.com/0xaje/CrossCheck/tree/main/packages/crosscheck-mcp): read-only tools `list_assets`, `get_price`, `explain_verdict`, `check_pool`; holds no keys, signs nothing
 - [Security](https://github.com/0xaje/CrossCheck/blob/main/SECURITY.md): threat model, admin powers, known limits
 - [Evidence](https://github.com/0xaje/CrossCheck/blob/main/docs/EVIDENCE.md): every contract ID and transaction hash behind each claim
 

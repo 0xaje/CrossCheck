@@ -25,6 +25,7 @@ Confirm the asset list before you rely on it: call `assets()`.
 1. Prefer a read-only simulation. It's free and needs no key.
    - Stellar CLI: `stellar contract invoke --network testnet --send no --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2 --source-account <any funded G address> -- lastprice --asset '{"Other":"BTC"}'`
    - TypeScript: use `packages/crosscheck-client` (`new Client({ ...networks.testnet, rpcUrl, publicKey })`, then `await client.lastprice({ asset })`).
+   - MCP: if the `crosscheck` MCP server (`packages/crosscheck-mcp`) is connected, call `get_price`, `explain_verdict`, `list_assets` or `check_pool`. They only read.
 2. Treat "no price" as a normal answer, not an error. It means the sources don't agree right now. Show it to the user; don't fall back to a single source.
 3. To show why, call `check(asset)` and report each reading's status.
 

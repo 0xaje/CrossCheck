@@ -5,6 +5,7 @@ What changed, newest first. Contract versions are separate deployments on Stella
 ## Website and developer kit
 
 ### 15 Dec 2026
+- **MCP server** (`packages/crosscheck-mcp`): read-only tools for AI agents, `list_assets`, `get_price`, `explain_verdict` and `check_pool` (any Blend v2 pool, mainnet read only). It holds no keys and signs nothing. A live test through the official MCP client runs in CI.
 - **Developers area** replaces Integrate: a docs sidebar, editor-style code panels (file tabs, line numbers, copy, download), a quickstart in the CLI, TypeScript, the plain SDK and Rust, the interface with types, verdict steps and errors, Blend integration, the TypeScript client, `llms.txt` and `skill.md` shown in full, security and limits, and this changelog. Old `#/integrate` links still work.
 - **Fix:** the preview's source status codes now match the contract (1 missing, 2 stale). A test reads them from `lib.rs`.
 - **Launch a protected pool:** choose the assets (tUSDC, tBTC, tXLM), each asset's sources and their maximum ages, the agreement band, how many sources must agree, the collateral factor and the timelock, within fixed limits. A live preview shows the verdict each asset would get right now, using Crosscheck's rule ported to TypeScript (`web/src/lib/verdict.ts`). The port is checked against 15 of the contract's own test cases in CI.

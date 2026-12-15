@@ -56,7 +56,7 @@ Vite + React + TypeScript, a static build (`npm run build` → `web/dist`) that 
 
 ## Developer kit (`packages/crosscheck-client`)
 
-A typed client generated from the deployed contract by the Stellar JS SDK's binding generator, with a runnable example. `llms.txt` and `skill.md` describe the integration for AI agents.
+A typed client generated from the deployed contract by the Stellar JS SDK's binding generator, with a runnable example. `llms.txt` and `skill.md` describe the integration for AI agents. `packages/crosscheck-mcp` is a read-only MCP server (official TypeScript SDK, stdio) with four tools: `list_assets`, `get_price`, `explain_verdict`, `check_pool`. It holds no keys; every tool is a simulated read.
 
 ## Reproducibility and CI (`.github/workflows/ci.yml`)
 

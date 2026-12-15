@@ -1,0 +1,25 @@
+{
+  "name": "crosscheck-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP server for Crosscheck on Stellar testnet: prices, verdicts explained, and any Blend v2 pool checked. Signs nothing.",
+  "type": "module",
+  "bin": { "crosscheck-mcp": "dist/index.js" },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "tsc && node test/live.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@stellar/stellar-sdk": "17.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.3"
+  },
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22.18" }
+}

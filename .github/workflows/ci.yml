@@ -103,3 +103,20 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: node verify.mjs
+
+  mcp:
+    name: MCP server answers live
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/crosscheck-mcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/crosscheck-mcp/package-lock.json
+      - run: npm ci
+      # Builds the server, starts it with the official MCP client and calls every tool against the live ledger (reads only).
+      - run: npm test
