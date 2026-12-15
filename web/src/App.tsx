@@ -1,5 +1,5 @@
 import type React from "react";
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import Home from "./pages/Home";
 // Other pages load on first visit, so the home page doesn't wait for the wallet kit and pool-checking code.
 const Attack = lazy(() => import("./pages/Attack"));
@@ -59,19 +59,35 @@ export default function App() {
   const { address } = useWallet();
   const ledger = useLedger(8000);
   useEffect(() => {
-    const on = () => { setR(route()); window.scrollTo(0, 0); };
+    const on = () => { moved.current = true; setR(route()); window.scrollTo(0, 0); };
     const sc = () => setScrolled(window.scrollY > 8);
     window.addEventListener("hashchange", on);
     window.addEventListener("scroll", sc, { passive: true });
     return () => { window.removeEventListener("hashchange", on); window.removeEventListener("scroll", sc); };
   }, []);
   const page = ROUTES[r] ?? ROUTES[""];
+  // After a page change, move keyboard and screen-reader focus to the new page's heading (once it has loaded).
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    let tries = 0, timer = 0;
+    const find = () => {
+      // While a page loads, React keeps the previous one mounted but hidden: wait for a visible heading.
+      const h = [...document.querySelectorAll<HTMLElement>("main h1")].find((x) => x.getClientRects().length > 0);
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } else if (tries++ < 100) timer = window.setTimeout(find, 50);
+    };
+    timer = window.setTimeout(find, 0);
+    return () => clearTimeout(timer);
+  }, [r]);
+  const skip = () => { const m = document.getElementById("main"); m?.focus(); m?.scrollIntoView(); };
   useEffect(() => { document.title = r ? `${page.title} · Crosscheck` : "Crosscheck: lending pools only lend when prices agree"; }, [r, page]);
   useReveal(r);
   const Page = page.el;
 
   return (
     <>
+      <button className="skip" onClick={skip}>Skip to content</button>
       <header className={`top ${scrolled ? "scrolled" : ""}`}>
         <div className="wrap">
           <a className="brand" href="#/"><Logo /> crosscheck</a>
@@ -98,7 +114,7 @@ export default function App() {
         </div>
       </header>
 
-      <main><Suspense fallback={<div className="wrap" style={{ padding: "120px 0", textAlign: "center" }}><span className="spin" /></div>}><Page /></Suspense></main>
+      <main id="main" tabIndex={-1}><Suspense fallback={<div className="wrap" style={{ padding: "120px 0", textAlign: "center" }}><span className="spin" /></div>}><Page /></Suspense></main>
 
       <footer className="foot">
         <div className="wrap">

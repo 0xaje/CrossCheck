@@ -1,0 +1,11 @@
+# gitleaks: the default rules, plus Stellar secret seeds (an "S" followed by 55 base32 characters).
+title = "Crosscheck"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "stellar-secret-seed"
+description = "Stellar secret seed"
+regex = '''\bS[A-Z2-7]{55}\b'''
+keywords = ["s"]

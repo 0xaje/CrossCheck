@@ -5,6 +5,8 @@ What changed, newest first. Contract versions are separate deployments on Stella
 ## Website and developer kit
 
 ### 15 Dec 2026
+- **Keyboard:** a *Skip to content* link; after each page change, focus moves to the new page's heading; text inputs and selects show a focus ring again. Checked on all six pages: every control has a name, one heading per page, no positive tab order.
+- **Secret scan in CI:** gitleaks 8.30.1 (official release, checksum verified) scans every commit with its default rules plus a rule for Stellar secret seeds (`.gitleaks.toml`).
 - **MCP server** (`packages/crosscheck-mcp`): read-only tools for AI agents, `list_assets`, `get_price`, `explain_verdict` and `check_pool` (any Blend v2 pool, mainnet read only). It holds no keys and signs nothing. A live test through the official MCP client runs in CI.
 - **Developers area** replaces Integrate: a docs sidebar, editor-style code panels (file tabs, line numbers, copy, download), a quickstart in the CLI, TypeScript, the plain SDK and Rust, the interface with types, verdict steps and errors, Blend integration, the TypeScript client, `llms.txt` and `skill.md` shown in full, security and limits, and this changelog. Old `#/integrate` links still work.
 - **Fix:** the preview's source status codes now match the contract (1 missing, 2 stale). A test reads them from `lib.rs`.
