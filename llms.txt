@@ -1,0 +1,31 @@
+# Crosscheck
+
+> Crosscheck is a SEP-40 price oracle for Stellar lending pools. It reads several independent oracles (Reflector, RedStone and Chainlink on testnet), drops stale ones, and returns the median of the sources a strict majority of the fresh ones agrees on, within a 2% band. A source outside the band is outvoted and named. With no majority it returns no price, so a Blend pool won't lend against that asset. Runs on Stellar testnet only; not audited.
+
+Key facts:
+- Contract (testnet): CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2. Stellar Registry name: unverified/crosscheck.
+- Interface: SEP-40 `lastprice(asset) -> Option<PriceData { price: i128, timestamp: u64 }>`, `base()` = Other("USD"), `decimals()` = 7, `assets()`. Diagnostics: `check(asset)` returns the verdict and every source's reading; `refresh(asset)` is the same as a transaction anyone may send.
+- Assets are SEP-40 `Asset` values: `{"Other":"BTC"}`, `{"Other":"ETH"}`, `{"Stellar":"<token contract>"}`.
+- Verdict codes: 0 prices agree, 1 too few fresh sources, 2 no majority agrees. Source status codes: 0 fresh (used), 1 missing, 2 stale, 3 invalid, 4 outvoted.
+- A Blend v2 pool uses Crosscheck by passing its address as `oracle` when the pool is deployed. No change to Blend.
+- Reads are free (simulate the call). Never deploy or sign on mainnet with this project; mainnet is roadmap only.
+
+## Docs
+
+- [README](https://github.com/0xaje/CrossCheck/blob/main/README.md): what it does, how it works, how to run everything
+- [Integration skill](https://github.com/0xaje/CrossCheck/blob/main/skill.md): step-by-step instructions for an AI agent integrating Crosscheck
+- [TypeScript client](https://github.com/0xaje/CrossCheck/tree/main/packages/crosscheck-client): typed client generated from the deployed contract, with a runnable example
+- [Security](https://github.com/0xaje/CrossCheck/blob/main/SECURITY.md): threat model, admin powers, known limits
+- [Evidence](https://github.com/0xaje/CrossCheck/blob/main/docs/EVIDENCE.md): every contract ID and transaction hash behind each claim
+
+## Code
+
+- [Contract source](https://github.com/0xaje/CrossCheck/blob/main/contracts/crosscheck/src/lib.rs): the whole price check, about 800 lines of Rust (soroban-sdk 30)
+- [Tests](https://github.com/0xaje/CrossCheck/tree/main/contracts/crosscheck/src): unit, property and real-Blend tests
+- [Testnet addresses](https://github.com/0xaje/CrossCheck/blob/main/deployments/testnet.env)
+
+## Optional
+
+- [Architecture](https://github.com/0xaje/CrossCheck/blob/main/docs/ARCHITECTURE.md)
+- [Brand guide](https://github.com/0xaje/CrossCheck/blob/main/docs/BRAND.md)
+- [Master plan and change log](https://github.com/0xaje/CrossCheck/blob/main/MASTER_PLAN.md)

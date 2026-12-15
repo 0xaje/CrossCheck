@@ -3,3 +3,8 @@ target/
 .stellar/
 node_modules/
 dist/
+contracts/crosscheck/fuzz/corpus/
+contracts/crosscheck/fuzz/artifacts/
+contracts/crosscheck/fuzz/coverage/
+web/public/llms.txt
+web/public/skill.md

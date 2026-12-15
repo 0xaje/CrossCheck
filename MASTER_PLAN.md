@@ -3,7 +3,7 @@
 > **What this file is:** the single source of truth for what we are building, why, how, and in what order. If anything is unclear later, come back here first.
 >
 > **Owners:** the two partners (founder plus Claude as engineering and design partner).
-> **Status:** draft v1, 14 Dec 2026. Waiting for partner approval of the [open decisions](#9-open-decisions-need-partner-approval).
+> **Status:** 15 Dec 2026. Decisions D1–D8 and D10 (hosting) approved; all planned pieces built on testnet. Remaining: hosting, review, submission.
 > **Rule:** any change to scope, architecture, contracts or plan is written into the [change log](#12-change-log) only *after* the partner approves it.
 
 ---
@@ -29,12 +29,12 @@ The rules were re-read on 14 Dec 2026: [Official Rules](https://dorahacks.io/hac
 | What the organizer says | Where | How Crosscheck answers |
 |---|---|---|
 | "Never trust a single price feed for anything that moves money. Check freshness and the liquidity behind it." | Resources page, Oracles section | It's literally our product: multiple sources, per-source freshness, and liquidity shown on *Check a pool* |
-| SDF wants "price deviation guards… **multi-source consensus**, and circuit breakers that pause sensitive functions"; "Trust no single price feed" | [SDF DeFi Security Standards, 20 Jul 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) | Crosscheck *is* multi-source consensus with a built-in pause |
+| SDF wants "price deviation guards… **multi-source consensus**, and circuit breakers that pause sensitive functions"; "Trust no single price feed" | [SDF DeFi Security Standards, 20 Jul 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) | Crosscheck *is* multi-source consensus: a majority of fresh sources sets the price, a minority is outvoted, and with no majority there is no price, so the pool won't lend |
 | "Price guard" listed as an idea; "a sharp, working 'mild' project beats an unfinished moonshot" | Ideas page | A sharp, working, deeply verified version of exactly that |
 | Judges "clone, build and run", "check on-chain references"; "Claims the judges can't confirm count as not done" | Rules §5 | Every claim gets a tx hash or a test, in [docs/EVIDENCE.md](docs/EVIDENCE.md) |
 | Working product 30 · Innovation 25 · Market fit 25 · Code quality 20; ties go to Working product | Rules §5 | Scorecard in §8 targets every line |
 | Only work done 14–29 Dec is scored; the repo at the deadline is judged | Rules §4 | All our files were created after 17:00 UTC+1 on 14 Dec. The first file, `Cargo.toml`, was created at 17:46 UTC+1, and the first testnet transaction was at 17:57 UTC+1. |
-| Own original work, or third-party code we're licensed to use; plagiarism disqualifies | Rules §4, §10 | Our own design and code. We use open-source tools under their licenses with attribution (Blend's release builds, Stellar's SDKs and tools, Stellar Wallets Kit). We never copy another project's code, branding or concept. |
+| Own original work, or third-party code we're licensed to use; plagiarism disqualifies | Rules §4, §10 | Our own design and code. We use open-source tools under their licenses with attribution (Blend's release builds, Stellar's SDKs and tools, Stellar Wallets Kit, Fontsource fonts). We never copy another project's code, branding or concept. |
 
 **Plugs into what they listed:** Blend, the lending protocol on their "DeFi to plug into" list; Reflector, RedStone and Chainlink from their oracle-provider page; and their tools (Stellar CLI, Scaffold Stellar, Stellar Wallets Kit, JS SDK, Stellar Lab, fuzzing guide).
 
@@ -44,10 +44,10 @@ The rules were re-read on 14 Dec 2026: [Official Rules](https://dorahacks.io/hac
 
 | Piece | Purpose | State today |
 |---|---|---|
-| `crosscheck` contract | SEP-40 price source: median of 1–5 sources, per-source heartbeat, minimum fresh sources, max spread; returns no price when they disagree. `check()` explains every verdict. Feed changes behind a timelock (D2); two-step admin hand-over; opt-in fallback (D4). | Built, 37 tests (incl. property tests), live on testnet (`CDS5XO…OSPM`) |
+| `crosscheck` contract | SEP-40 price source: 1–5 sources, per-source heartbeat; the median of a strict majority that agrees within the band, outliers outvoted and named; no price without a majority. `check()` explains every verdict. Feed changes behind a timelock (D2); two-step admin hand-over; opt-in fallback (D4). | v3: 44 tests (unit, property, real Blend), fuzzed; live on testnet (`CCOL7Q…MUG2`); v1 and v2 kept live as a record |
 | `redstone-adapter` | Makes RedStone's testnet feeds readable in SEP-40 format | Built, 2 tests, live on testnet |
 | `chainlink-adapter` | Third independent source: SEP-40 view over Chainlink's Data Feeds proxy | Built, 2 tests, live on testnet (`CCGTZ3…B5BR`) |
-| Demo contracts (testnet only) | `demo-oracle`: passes an honest price through; any visitor can sign a move that lasts a few minutes, then the honest price returns by itself. `faucet`: no admin, fixed amounts, once per wallet per cooldown. Both report `demo_only() = true`. They run on a separate demo Crosscheck and demo pools, so moves never pause the real pool | Built, 4 + 3 tests; on testnet; attack run end to end (EVIDENCE) |
+| Demo contracts (testnet only) | `demo-oracle`: passes an honest price through; any visitor can sign a move that lasts a few minutes, then the honest price returns by itself. `faucet`: no admin, fixed amounts, once per wallet per cooldown (one for test tokens, one for backstop LP tokens for *Launch a pool*). All report `demo_only() = true`. They run on a separate demo Crosscheck and demo pools, so moves never touch the real pool | Built, 4 + 3 tests; on testnet; attack and launch run end to end (EVIDENCE) |
 
 ### 3.2 Website (one app, four places)
 
@@ -61,16 +61,16 @@ The rules were re-read on 14 Dec 2026: [Official Rules](https://dorahacks.io/hac
 3. **Check a pool.**
    - For each lending pool: where each asset's price comes from, with flags for "single source" and "crosschecked"; whether today's sources agree; and how much of each collateral asset could actually be sold, compared with how much the pool accepts.
    - Whether this reads mainnet (read-only) or testnet is decision D5.
-4. **Launch a protected pool.**
-   - A guided wizard: pick assets, it suggests sources and settings, previews the live verdict, then deploys a Crosscheck configuration and a Blend pool that uses it, signed with your wallet. Testnet.
+4. **Launch a protected pool.** (Built 15 Dec.)
+   - A guided wizard: the visitor's wallet deploys their own Crosscheck (from the installed v3 code, with our sources and settings for tUSDC and tBTC), a Blend v2 pool through Blend's factory with it as the oracle, two reserves, a backstop and opens the pool. Ten signatures; live verdict and pool status read back from the ledger. Testnet.
 
 Plus **Docs**: how it works, how to integrate, the SDK, and known limits.
 
 ### 3.3 Developer kit
 
-- **TypeScript client**, generated from the contracts with Stellar CLI's `contract bindings typescript`, the official tool (Scaffold Stellar does this automatically).
-- **`skill.md` and `llms.txt`** so AI agents can integrate Crosscheck.
-- **Read-only CLI example:** "check this asset now".
+- **TypeScript client** (`packages/crosscheck-client`, built 15 Dec), generated from the deployed contract with the Stellar JS SDK's binding generator (`stellar-js generate`), with a runnable example that reads live verdicts.
+- **`skill.md` and `llms.txt`** (built 15 Dec) so AI agents can integrate Crosscheck; also served from the website root.
+- **Read-only CLI example:** "check this asset now" (in the README).
 
 ### 3.4 Not building (scope guard)
 
@@ -88,15 +88,15 @@ The Resources page specifies: Protocol 30; Stellar CLI 30.0.1; Soroban Rust SDK 
 |---|---|---|---|
 | Contracts | Soroban Rust SDK 30.0.0 | Resources page | In use (D1 done) |
 | Build and deploy | Stellar CLI 30.0.1 | Resources page | In use |
-| App scaffold and typed clients | Scaffold Stellar (React + Vite, generated TS clients, contract registry) | Resources page; [docs](https://developers.stellar.org/docs/tools/scaffold-stellar) | Proposed for the website |
+| App scaffold and typed clients | Vite + React + TypeScript (the stack Scaffold Stellar generates); typed client from the JS SDK's binding generator | Resources page; [docs](https://developers.stellar.org/docs/tools/scaffold-stellar) | In use. `stellar scaffold init` itself not used: it would restructure the repo |
 | Wallet connection | Stellar Wallets Kit (`@creit.tech/stellar-wallets-kit` 2.8.0, MIT) | Resources page | Supports Varial (formerly Freighter) and the other major wallets |
 | Chain access | `@stellar/stellar-sdk` (17.5.0 on npm; 17.4.0 listed on the Resources page) | Resources page | Pin the version listed on the software-versions page |
 | UI components | Stellar Design System (`@stellar/design-system` 4.0.3, Apache-2.0, used by Stellar Lab) | stellar/stellar-design-system on GitHub | Optional; decision D7 |
 | Inspect and fund | Stellar Lab, Friendbot | Resources page | Evidence links and test funding |
 | Price sources | Reflector, RedStone, Chainlink (Pyth needs a subscription, so it's excluded) | [Oracle providers](https://developers.stellar.org/docs/data/oracles/oracle-providers) | Addresses below |
 | Lending protocol | Blend v2 (release WASMs from `blend-contract-sdk` 2.25.0, unmodified, in `contracts/crosscheck/testdata/blend`; hashes match Blend's testnet deployment) | Resources page, "DeFi to plug into" | In use |
-| Testing | Fuzzing and property testing guide | Resources page | To apply |
-| Contract names | Stellar Registry | Resources page | Optional; decision D8 |
+| Testing | Fuzzing and property testing guide | Resources page | In use: property tests and a cargo-fuzz target |
+| Contract names | Stellar Registry | Resources page | In use: `unverified/crosscheck` on testnet (D8) |
 | Data | RPC (`simulateTransaction`, `getLedgerEntries`, beta `queryEvents`); Horizon for DEX order books and paths | Resources page | Reads are free |
 | AI help | Stellar Docs MCP, Raven MCP, Stellar Skills | Resources page | Optional; decision D9 |
 
@@ -140,18 +140,24 @@ The Resources page specifies: Protocol 30; Stellar CLI 30.0.1; Soroban Rust SDK 
 
 ## 6. Design direction
 
+**Concept: "the ledger."** Crosscheck's promise is that every claim is a record anyone can check, so the design is built from records:
+- a live price **ticket** for each asset, with every source's reading and a verdict **stamp** (cobalt when prices agree, ember when refused);
+- **receipts** for recorded transactions, each looked up on the ledger as it is shown;
+- a **ticker tape** of the evidence transactions;
+- a footer that ends like the bottom of a receipt.
+
 **Principles:**
 - originality, and a story told in order: the incident, the attack, the refusal, the proof;
 - equal light and dark themes;
 - accessibility: WCAG AA contrast, keyboard, visible focus, reduced motion;
-- design tokens in one place;
+- design tokens in one place (`web/src/styles.css`);
 - every state designed: loading, empty, error, success;
-- motion only where it means something;
-- no decoration without meaning, no generic dashboard cards; nothing that doesn't serve the four places above.
+- motion only where it means something (a live read, a verdict landing);
+- no decoration without meaning, no generic dashboard cards.
 
 **Stellar identity:** "Built on Stellar" with the trademark notice, explorer links for every transaction, and Stellar wallets through Stellar Wallets Kit.
 
-The brand kit (logo, palette, type, motion) will be written up in `docs/BRAND.md`.
+The full brand kit (logo "Overlap", palette, type, components, motion, accessibility) is in [`docs/BRAND.md`](docs/BRAND.md).
 
 ## 7. Plan, day by day (deadline 29 Dec 2026, 21:00 UTC+1)
 
@@ -178,13 +184,13 @@ The brand kit (logo, palette, type, motion) will be written up in `docs/BRAND.md
 | Criterion | Max | What full marks requires | Evidence |
 |---|---|---|---|
 | Working product | 30 | All four places work on testnet with real data; a judge can run the attack themselves; one-command local run; nothing mocked in the user path | Live link, tx hashes, `cargo test`, clean-clone run |
-| Innovation | 25 | Per-source freshness, an explained verdict (`check`), the interactive real-attack replay, an agent-ready integration kit | Demo, docs |
+| Innovation | 25 | Per-source freshness, an explained verdict (`check`), the interactive real-attack replay, outvoted sources named on-chain, launching a protected pool from a wallet, an agent-ready integration kit | Demo, docs |
 | Market fit | 25 | Answers the ecosystem's biggest 2026 incident and SDF's own written standard; real pools analysed; a pool creator can launch a protected pool in minutes | *Check a pool*, wizard, cited sources |
 | Code quality | 20 | Small, readable contracts; unit, property, fuzz and adversarial tests; CI; documented admin powers; no secrets; typed clients | Repo, tests, `SECURITY.md` |
 
 ## 9. Open decisions (need partner approval)
 
-None of these have been changed. Each one is waiting for a yes or no.
+D1–D8 were approved on 14 Dec and D10's hosting choice on 15 Dec (see the change log). D9 is optional.
 
 | # | Decision | Recommendation | Why it matters |
 |---|---|---|---|
@@ -197,7 +203,7 @@ None of these have been changed. Each one is waiting for a yes or no.
 | D7 | **Stellar Design System**: use it as a base, or build our own components on Stellar's tools | Our own visual system for originality, with SDS where it saves time without diluting the brand | Uniqueness vs speed |
 | D8 | **Register "crosscheck" in the Stellar Registry** (testnet) | Yes, if it works on testnet | Uses a tool the organizer highlighted |
 | D9 | **Connect Stellar's Docs or Raven MCP** to my tools | Optional. It needs you to add a connector. | Faster, more accurate Stellar answers |
-| D10 | **Publishing**: a public GitHub repo under your account; free hosting (GitHub Pages or Cloudflare Pages); a DoraHacks submission from your account | Required by the rules before 29 Dec; timing to be agreed | All three are outward actions only you can approve |
+| D10 | **Publishing**: a public GitHub repo under your account; free hosting; a DoraHacks submission from your account | Founder chose **Vercel, free plan**; no backend needed (static site, reads testnet directly). `web/vercel.json` ready; the founder creates the account and connects the repo | All three are outward actions only you can approve |
 
 ## 10. Quality gates (nothing ships without these)
 
@@ -218,7 +224,7 @@ None of these have been changed. Each one is waiting for a yes or no.
 | Many "price guard" entries (79 builds as of 14 Dec, now private) | Win on depth: real Blend integration, an interactive real-attack replay, evidence, and design quality |
 | RedStone testnet data goes stale or is archived | Per-source heartbeats; show the "Not enough fresh prices" state honestly; a third source (D3) |
 | Testnet resets or RPC outage during judging | A re-deploy script; the evidence file; a recorded video as backup |
-| Scope too big for 15 days | Order of cuts: Launch wizard → CLI → Registry. Never cut: Home, Try the attack, evidence. |
+| Scope too big for 15 days | All planned pieces built by 15 Dec; the remaining days are for review and fixes. Never cut: Home, Try the attack, evidence. |
 | Unclear rules on testnet-only entries | The rules allow testnet ("runs on Stellar testnet or mainnet") |
 
 ## 12. Change log
@@ -245,3 +251,8 @@ None of these have been changed. Each one is waiting for a yes or no.
 | 15 Dec 2026 | Website built (founder approved: "the front end should communicate everything… like a live website"). `web/`: Vite + React + TypeScript (the stack Scaffold Stellar generates), Stellar Wallets Kit 2.8.0, stellar-sdk 17.5.0. Pages: Home (live verdict for each asset and the ±2% band), Try the attack (9 wallet-signed steps; the refused borrow is sent anyway and recorded as FAILED), Evidence (16 key txs checked live against Horizon), Integrate. Contract calls use the SDK directly rather than generated bindings; `stellar scaffold init` was not used because it would restructure the repo. Attack flow tested on testnet with the site's own code: move 2e972956, refused borrow b00fb8e8 (FAILED: "Crosscheck returned no price for tXLM"), verdict 47490752 (2, 9,801 bps), reset 0b577825. Not yet hosted (D10) | Claude |
 | 15 Dec 2026 | D5 built: *Check a pool* page (`web/src/pages/CheckPool.tsx`, `web/src/lib/pools.ts`), founder's go-ahead "Check a pool page". Reads any Blend v2 pool, mainnet read-only or testnet. Presets: YieldBlox v2 and Fixed v2 (Blend's official mainnet list), our three testnet pools. Finding: both mainnet v2 pools price every asset from one Reflector feed via Blend's oracle aggregator; both are on ice. Mainnet reads use plain JSON-RPC to providers on Stellar's RPC-provider list (the SDK's credentialed requests are refused by their CORS) | Claude |
 | 15 Dec 2026 | Website redesigned to the founder's direction: our own concept. Concept "the ledger": live price ticket with a verdict stamp, receipts for recorded txs (each looked up on Horizon as shown), ticker tape of the 16 evidence txs, one-hour-lock timeline. Founder approved palette A (cobalt = agree, ember = refused; colour-blind safe) and logo "Overlap" (three sources, a dot where they agree). Fonts: Instrument Serif, Geist, Geist Mono (OFL, via Fontsource). Light/dark toggle; Stellar trademark notice in the footer. Hero kept two-column at the founder's request, receipt beside the ticket. Checked at 1900, 1366 and phone widths | Claude |
+| 15 Dec 2026 | Full review at the founder's request (scored about 71/100). Weaknesses found: one outlier among three sources paused the pool, liquidations included; Chainlink's 90,000 s heartbeat exceeded Blend's 24 h price-age limit. Founder: fix every weakness and build everything missing ("everything... don't skip anything") | Founder |
+| 15 Dec 2026 | Crosscheck v3 (interface unchanged): a strict majority of fresh sources within the band sets the price, outliers reported (status 4); heartbeats capped at 86,400 s; 7 new tests including one on Blend's own pool for the 24 h limit. Deployed on testnet: Crosscheck `CCOL7Q…MUG2`, pool "Crosschecked" `CCPFBE…34QG` with a borrow, demo Crosscheck and pool with three tXLM sources; attack re-run (refused borrow FAILED #1205, honest borrow during the attack lent); Registry name moved to v3 (tx 6bf13e0f). v2 kept live as a record | Founder |
+| 15 Dec 2026 | Code-quality pieces: `LICENSE` (MIT; the founder asked for a licence file, MIT chosen, the same licence as Blend's contracts; the founder can change it), `SECURITY.md`, cargo-fuzz target (31,172 inputs in 600 s on Linux, no failure), GitHub Actions CI (tests, Linux rebuild with hash check, fuzzing, website build), `deployments/wasm-hashes.txt` (Linux rebuild byte-identical to testnet) | Founder |
+| 15 Dec 2026 | Developer kit: TypeScript client generated from the deployed contract with the JS SDK's `stellar-js generate` (live example run for BTC and ETH), `llms.txt`, `skill.md`. `docs/BRAND.md` and `docs/ARCHITECTURE.md` written; four colour tokens darkened to pass WCAG AA 4.5:1 | Founder |
+| 15 Dec 2026 | *Launch a protected pool* built (`web/src/pages/Launch.tsx`) with a backstop-token faucet `CAS2YP…6MEH` (DEMO ONLY). Run end to end on testnet from a fresh account: Crosscheck `CAU36P…KGOR`, pool `CDPK3P…6LQL` active (11 txs in EVIDENCE). Website: pages and the wallet kit load on demand; `vercel.json` for hosting (D10: Vercel, free) | Founder |

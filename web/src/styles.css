@@ -9,7 +9,7 @@
   --line-strong: #36363c;
   --ink: #f2f0ea;
   --ink-2: #a8a59e;
-  --ink-3: #75736d;
+  --ink-3: #8a877f;
   --agree: #7c9cff;
   --agree-ink: #0a1440;
   --agree-soft: rgba(124, 156, 255, 0.14);
@@ -43,15 +43,15 @@
   --line-strong: #cbc7bc;
   --ink: #111113;
   --ink-2: #56534d;
-  --ink-3: #85817a;
+  --ink-3: #6a665f;
   --agree: #2f55d4;
   --agree-ink: #ffffff;
   --agree-soft: rgba(47, 85, 212, 0.1);
-  --refuse: #c4560c;
+  --refuse: #ad4a06;
   --refuse-ink: #ffffff;
-  --refuse-soft: rgba(196, 86, 12, 0.1);
-  --stale: #7d7040;
-  --stale-soft: rgba(125, 112, 64, 0.1);
+  --refuse-soft: rgba(173, 74, 6, 0.1);
+  --stale: #6b5f33;
+  --stale-soft: rgba(107, 95, 51, 0.1);
   --paper: #ffffff;
   --rule: rgba(17, 17, 19, 0.05);
   --grain: 0.04;
@@ -228,7 +228,7 @@ p.lead { font-size: clamp(1.02rem, 1.4vw, 1.14rem); color: var(--ink-2); max-wid
   -webkit-mask: radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) 50% 100% / 14px 100% repeat-x;
           mask: radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) 50% 100% / 14px 100% repeat-x;
 }
-.receipt .kicker { color: #77736b; }
+.receipt .kicker { color: #625e57; }
 .receipt .tag.refuse { background: #ff9a4a; color: #2b1300; }
 .receipt .tag.agree { background: #7c9cff; color: #0a1440; }
 .r-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -236,7 +236,7 @@ p.lead { font-size: clamp(1.02rem, 1.4vw, 1.14rem); color: var(--ink-2); max-wid
 .receipt dl div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #d6d2c8; font-size: 0.84rem; }
 .receipt dt { color: #5d5a53; }
 .receipt dd { margin: 0; color: #111113; text-align: right; }
-.r-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.7rem; color: #6f6b63; }
+.r-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.7rem; color: #625e57; }
 .r-foot .ok { color: #2f55d4; }
 .receipt.inline { color: var(--ink); background: var(--surface-2); box-shadow: none; }
 .receipt.inline .kicker, .receipt.inline dt, .receipt.inline .r-foot { color: var(--ink-3); }

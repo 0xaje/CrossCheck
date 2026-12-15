@@ -3,6 +3,7 @@ name = "faucet"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "MIT"
 description = "DEMO ONLY (testnet): hands out fixed amounts of test tokens, once per wallet per cooldown."
 
 [lib]

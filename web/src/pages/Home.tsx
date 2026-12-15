@@ -4,12 +4,13 @@ import { C, REPO, explorerTx } from "../lib/config";
 import { EVIDENCE } from "../lib/evidence";
 import { useLedger } from "../lib/live";
 
+// The attack against the v3 demo, 15 Dec 2026 (docs/EVIDENCE.md)
 const ATTACK = {
-  move: "980c155f94360d4ee0cd27fa1ccee5c522fa2524f45d1c71417d47856101d892",
-  lent: "95c962bac3163068bb989173940b22d6bc44f83c8096bf83b5627ee374b91278",
-  verdict: "880f2dae03767f04468773b03b5eb997be10e509494f40db785e4a1ccf379ca9",
-  refused: "e09db9df10ad8c5be9fdab1457875b547b28af7afd96c9b4a3cfcc2c2c0cbb36",
-  honest: "40f52250ee709443156d2178379a3eefa0599358e82e120b4643edc79c29da66",
+  move: "6a1d11230b0deb043058b3bfd733b3962f1a1eff6130c89036167415fefe64d1",
+  lent: "47f2317f5c594a26e2ab8939fd90e03ee447d1986991b5f2f92f4f07c21dc542",
+  verdict: "6649527bee42f7473fc9d523f1307b4d9780ab01d4a69551e3b5fbbd0002905e",
+  refused: "30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502",
+  honest: "a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87",
 };
 const SAFETY = {
   queued: "39a17a8f0067b3f34b4597550c992bfa3fcdc3ef91051be409f82f88a0e1f48f",
@@ -46,8 +47,8 @@ export default function Home() {
             <div className="stage">
               <Ticket initial="btc" />
               <Receipt
-                hash={ATTACK.refused} expect="failed" title="14 Dec 2026"
-                lines={[["Asked to borrow", "3,000 tUSDC"], ["Collateral", "500 tXLM ≈ $59"], ["Demo feed", "moved 100×"], ["Price given", "none"]]}
+                hash={ATTACK.refused} expect="failed" title="15 Dec 2026"
+                lines={[["Asked to borrow", "3,000 tUSDC"], ["Collateral", "500 tXLM ≈ $59"], ["Demo feed", "moved 100×, outvoted"], ["Price used", "$0.118, honest"]]}
               />
             </div>
           </div>
@@ -120,20 +121,22 @@ export default function Home() {
             </div>
             <div className="how-card reveal">
               <div className="vis ruled">
-                <div className="rule-list"><div>Each price younger than its max age</div><div>At least 2 fresh prices</div><div>All within 2% of the median</div></div>
+                <div className="rule-list"><div>Each price younger than its max age</div><div>A majority of fresh prices within 2%</div><div>At least 2 of them</div></div>
               </div>
-              <div className="txt"><div className="n">2</div><h3>Compare them</h3><p>Stale prices are dropped. What is left must be enough sources, close enough to each other.</p></div>
+              <div className="txt"><div className="n">2</div><h3>Compare them</h3><p>Stale prices are dropped. A majority of what is left must agree within 2%. A source outside that band is outvoted and named.</p></div>
             </div>
             <div className="how-card reveal">
               <div className="vis ruled">
                 <div className="code-chip">
                   <div><span className="k">lastprice(</span>BTC<span className="k">)</span></div>
                   <div className="g">→ median of 3 sources</div>
-                  <div style={{ marginTop: 8 }}><span className="k">lastprice(</span>tXLM, moved<span className="k">)</span></div>
+                  <div style={{ marginTop: 8 }}><span className="k">lastprice(</span>tXLM, 1 of 3 moved<span className="k">)</span></div>
+                  <div className="g">→ honest price · moved feed outvoted</div>
+                  <div style={{ marginTop: 8 }}><span className="k">lastprice(</span>1 against 1<span className="k">)</span></div>
                   <div className="r">→ none · the pool refuses</div>
                 </div>
               </div>
-              <div className="txt"><div className="n">3</div><h3>Then lend</h3><p>If they agree, the pool gets the median. If not, it gets no price, and a Blend pool won't lend without one.</p></div>
+              <div className="txt"><div className="n">3</div><h3>Then lend</h3><p>The pool gets the median of the sources that agree. With no majority, it gets no price, and a Blend pool won't lend without one.</p></div>
             </div>
           </div>
         </div>
@@ -146,7 +149,7 @@ export default function Home() {
             <span className="eyebrow">The attack, on the ledger</span>
             <h2>Move the price 100×.<br /><em>Watch who lends.</em></h2>
           </div>
-          <p>Two demo pools built from Blend v2's own contracts. Same collateral, same 3,000 tUSDC borrow. Recorded on testnet on 14 Dec 2026.</p>
+          <p>Two demo pools built from Blend v2's own contracts. Same collateral, same 3,000 tUSDC borrow. Recorded on testnet on 15 Dec 2026.</p>
         </div>
         <div className="duel">
           <div className="side-card bad reveal">
@@ -161,24 +164,24 @@ export default function Home() {
             <Stamp tone="agree" label="CROSSCHECKED · CROSSCHECKED · " size={84} />
             <span className="kicker">Pool priced by Crosscheck</span>
             <div className="big">Refused.</div>
-            <p>RedStone still said $0.12. The sources were 9,801 bps apart, so Crosscheck gave no price and the pool stopped the borrow. The failure is on the ledger.</p>
+            <p>Reflector and RedStone still said $0.118, so Crosscheck outvoted the moved feed. The pool saw $59 of collateral and refused. It never paused: an honest borrow went through during the attack.</p>
             <div className="gap" />
-            <Receipt inline hash={ATTACK.refused} expect="failed" title="14 Dec 2026" lines={[["Borrowed", "nothing"], ["Reason", "no agreed price"]]} />
+            <Receipt inline hash={ATTACK.refused} expect="failed" title="15 Dec 2026" lines={[["Borrowed", "nothing"], ["Price used", "$0.118, honest"]]} />
           </div>
         </div>
         <div className="timeline reveal">
           {[
-            ["1 · Move", "Demo price $0.1179 → $11.79", ATTACK.move],
-            ["2 · Verdict", "Sources disagree, 9,801 bps", ATTACK.verdict],
-            ["3 · Refusal", "Crosschecked borrow fails", ATTACK.refused],
-            ["4 · After reset", "Honest 20 tUSDC borrow is lent", ATTACK.honest],
+            ["1 · Move", "Demo price $0.1182 → $11.82", ATTACK.move],
+            ["2 · Verdict", "Moved feed outvoted, 2 of 3 agree", ATTACK.verdict],
+            ["3 · Refusal", "Crosschecked 3,000 borrow fails", ATTACK.refused],
+            ["4 · No pause", "Honest 20 tUSDC borrow is lent", ATTACK.honest],
           ].map(([k, t, h]) => (
             <a key={h} href={explorerTx(h)} target="_blank" rel="noreferrer"><div className="k">{k}</div><div className="t">{t}</div><div className="h">{h.slice(0, 10)}… ↗</div></a>
           ))}
         </div>
         <div className="row reveal" style={{ marginTop: 28 }}>
           <a className="btn mint" href="#/attack">Run it with your own wallet <Arrow /></a>
-          <span className="dim">Test tokens from our faucet. Nine steps, each a transaction you sign.</span>
+          <span className="dim">Test tokens from our faucet. Ten steps, each a transaction you sign.</span>
         </div>
       </section>
 
@@ -200,7 +203,7 @@ export default function Home() {
           </div>
           <div className="lock-notes reveal">
             <span>Admin hand-over waits for the new admin to accept</span>
-            <span>No price while sources disagree</span>
+            <span>No price without a majority that agrees</span>
             <span>A held price is always an agreed one, for at most an hour</span>
           </div>
         </div>
@@ -230,9 +233,10 @@ export default function Home() {
           <div className="reveal">
             <span className="eyebrow">For pool builders</span>
             <h2 style={{ marginTop: 22 }}>Your pool already<br /><em>speaks it.</em></h2>
-            <p className="lead">Anything that reads one SEP-40 oracle can read Crosscheck instead. Our testnet Blend pool is priced this way, on Blend's release contracts, unmodified.</p>
+            <p className="lead">Anything that reads one SEP-40 oracle can read Crosscheck instead. Our testnet Blend pool is priced this way, on Blend's release contracts, unmodified. Or launch your own, with your own Crosscheck, from your wallet.</p>
             <div className="ctas">
-              <a className="btn primary" href="#/integrate">Integration guide <Arrow /></a>
+              <a className="btn primary" href="#/launch">Launch a protected pool <Arrow /></a>
+              <a className="btn" href="#/integrate">Integration guide</a>
               <a className="btn" href={REPO} target="_blank" rel="noreferrer">Source on GitHub ↗</a>
             </div>
           </div>
@@ -266,10 +270,11 @@ export default function Home() {
           <div className="reveal">
             {[
               ["Does a pool need code changes?", "No. Crosscheck answers SEP-40, the interface Blend pools already read. You give the pool Crosscheck's address as its oracle when you create it."],
-              ["What happens when sources disagree?", "Crosscheck returns no price. A Blend pool can't value the collateral, so it refuses the borrow. On testnet we sent that borrow anyway, and the ledger recorded it as failed."],
-              ["What if one source goes down?", "It counts as missing. With at least 2 of 3 still fresh and in agreement, the pool keeps working. With fewer, there is no price."],
+              ["What happens when one source is manipulated?", "The other two outvote it. The pool keeps the honest price and keeps working, liquidations included, so a single thin market can neither inflate collateral nor freeze the pool. On testnet the moved feed was outvoted, the 3,000 borrow failed on the ledger, and an honest borrow went through during the attack."],
+              ["And when there is no majority?", "With one source against one (say, the third is stale), Crosscheck returns no price. A Blend pool can't value the collateral, so it refuses to lend until the sources agree again."],
+              ["What if one source goes down?", "It counts as missing. With 2 of 3 still fresh and in agreement, the pool keeps working. With fewer, there is no price."],
               ["Can the admin switch sources?", "Only through a public timelock: a change waits one hour on-chain before anyone can apply it, so pools and their users see it coming."],
-              ["What doesn't it protect against?", "If every source is wrong in the same way, they agree. Crosscheck stops a single bad or stale feed, not a coordinated failure of all of them, and it can't make a thin market deep."],
+              ["What doesn't it protect against?", "If every source is wrong in the same way, they agree. Crosscheck stops a minority of bad or stale feeds, not a majority failing the same way, and it can't make a thin market deep."],
               ["Is it on mainnet?", "Not yet. Crosscheck runs on Stellar testnet and is not audited. Mainnet is on the roadmap. Check a pool reads mainnet, read-only."],
             ].map(([q, a], i) => (
               <details key={q} open={i === 0}><summary>{q}</summary><p>{a}</p></details>

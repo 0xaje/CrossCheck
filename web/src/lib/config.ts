@@ -10,8 +10,8 @@ export const NETWORK = {
 };
 
 export const C = {
-  crosscheck: "CDS5XO4H5AW2TUS3ODDWWZKTI6SS3KJ7PIIW2QI5J4RJIYJM6PABOSPM",
-  pool: "CCEAGQIOLTGRHBQAV5QU3K6ZEKIEM4P7QUWMTX55O7QM47IZKVBVVAYQ",
+  crosscheck: "CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2",
+  pool: "CCPFBER5JQDNGETS5YLVFPMHKP4VMNO2BOXJHHYIQXGGT3W324L734QG",
   reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
   redstoneAdapter: "CAT3YOTIGO3EO4GIOUZQNEGKCG6QPGFEG4BIGVFTFIZ3FEHOU5JNJY5L",
   chainlinkAdapter: "CCGTZ374FPK5LYZDVHWPSNR2TISHCS3LYZBDRX7CPCDWTLUVWPZNB5BR",
@@ -22,10 +22,18 @@ export const C = {
   // Demo only (Try the attack)
   tXLM: "CA5PYG7PODG2XPBA6FM2MJ6TVCFI2WO47VT6FCXRDFWMJJ656AL6F3HB",
   demoOracle: "CBPFASCBF4VS4XF7YP5SWUREPNFJXNR5W6XNFYZ2JIONHIGICIX4AKZG",
-  demoCrosscheck: "CC37XTG6FCT5TNPKZSEQVHCWMWDN46Q4XVS52EJAQ5SLKBOHAI556A4X",
+  demoCrosscheck: "CBG4CNRRZ3FC3RJ4EUEPQG3PTNE7DEI5V6CYMJEQTYF5BZUEFJ34KX22",
   demoPoolSingle: "CBI6ZK7GACH3BUJNQOHYYDKDOY7K322LNVCAHSUYXABS3NBBRH7BS4O3",
-  demoPoolCrosschecked: "CAVKIRPNFOA35RHKC3UAHPLMSMOEXLNENAP3P4DDMUO6BWTP3YEO4Z72",
+  demoPoolCrosschecked: "CCZ2RZYQMA6RWLHIUGZXHOAZOPQV4WZQPQ6Z72BUCJDDMY4LHOW45ECI",
   faucet: "CBHVLFMHSIDMZOPULUSBIBN4D6VZJDPXDPZKK4TTQZGSDY7HWCVEW5IE",
+  // Launch a protected pool: Blend v2 on testnet (same release code as Blend's own deployment) and a faucet for backstop tokens
+  poolFactory: "CABD46GGJFX2ZOAO5XCAL6PTGUGLX42IX5QQIUDCFZHZDJALL3IL4P66",
+  backstop: "CBZVZOMPK5632BSNTWJDQGZ7TS2HHP3N4DDR5UZ22N4N6LFTOOH4PXNO",
+  comet: "CDK4Z5JOK4YNZ2ZMJPX62JO7I3ML5FKTMITCLB3PHP3ID345ZYTDBIKC",
+  launchFaucet: "CAS2YPW66E2KJTPKEVPLYLMLVON73DOACTGK5NKDRNNJKSWDJGOE6MEH",
+  // Earlier versions, kept live as a record (see docs/EVIDENCE.md)
+  crosscheckV2: "CDS5XO4H5AW2TUS3ODDWWZKTI6SS3KJ7PIIW2QI5J4RJIYJM6PABOSPM",
+  demoCrosscheckV2: "CC37XTG6FCT5TNPKZSEQVHCWMWDN46Q4XVS52EJAQ5SLKBOHAI556A4X",
 } as const;
 
 // Issuer of the test tokens (classic assets wrapped as Stellar Asset Contracts).
@@ -45,8 +53,11 @@ export const FEEDS: { id: string; label: string; sub: string; asset: AssetKey; c
   { id: "btc", label: "BTC", sub: "Bitcoin", asset: { tag: "Other", values: ["BTC"] }, contract: C.crosscheck, decimals: 2 },
   { id: "eth", label: "ETH", sub: "Ether", asset: { tag: "Other", values: ["ETH"] }, contract: C.crosscheck, decimals: 2 },
   { id: "usdc", label: "tUSDC", sub: "Pool token, priced as USDC", asset: { tag: "Stellar", values: [C.tUSDC] }, contract: C.crosscheck, decimals: 4 },
-  { id: "txlm", label: "tXLM (demo)", sub: "Demo feed + RedStone", asset: { tag: "Stellar", values: [C.tXLM] }, contract: C.demoCrosscheck, decimals: 4 },
+  { id: "txlm", label: "tXLM (demo)", sub: "Demo feed, Reflector, RedStone", asset: { tag: "Stellar", values: [C.tXLM] }, contract: C.demoCrosscheck, decimals: 4 },
 ];
+
+// Crosscheck v3's code, installed on testnet; anyone can deploy their own instance from it.
+export const CROSSCHECK_WASM_HASH = "c12ed0809ad95ada80cf1c14202fd7af2eb0cf22391f91944d6a12828afecc47";
 
 export const PRICE_DECIMALS = 7; // Crosscheck reports prices with 7 decimals
 export const MAX_DEV_BPS = 200;

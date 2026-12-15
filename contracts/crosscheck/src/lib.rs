@@ -4,9 +4,14 @@
 //! For each asset a feed lists 1-5 source oracles (each a SEP-40 contract),
 //! how long each source may go without updating (its own heartbeat), how many
 //! fresh sources are required, and how far any fresh source may sit from the
-//! median. `lastprice` returns the median of the fresh sources, or `None` when
-//! too few are fresh or any fresh source is outside the band. A lending pool
-//! that reads `None` cannot price the asset, so the transaction fails closed.
+//! median. `lastprice` returns the median of the fresh sources when they all
+//! sit inside the band. When one or more fresh sources are outside it, a
+//! strict majority of the fresh sources (and at least the minimum) that agree
+//! with each other still sets the price, and the others are reported as
+//! outliers; a single bad source among three cannot pause the pool. With no
+//! such majority (for example 1 against 1), or too few fresh sources, it
+//! returns `None`. A lending pool that reads `None` cannot price the asset,
+//! so the transaction fails closed.
 //!
 //! Admin powers are limited and visible:
 //! * Feeds given to the constructor take effect at deployment.
@@ -83,9 +88,10 @@ pub struct SourceConfig {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FeedConfig {
     pub sources: Vec<SourceConfig>,
-    /// Fresh sources needed for a price.
+    /// Fresh sources that must agree for a price (they must also be a strict
+    /// majority of the fresh sources).
     pub min_sources: u32,
-    /// Largest allowed distance of any fresh source from the median, in bps.
+    /// Largest allowed distance of a source from the price, in bps.
     pub max_dev_bps: u32,
     /// Seconds to keep serving the last agreed price when sources stop
     /// agreeing. 0 turns the fallback off (fail closed at once).
@@ -158,7 +164,7 @@ pub enum SourceStatus {
     Stale = 2,
     /// Non-positive price, a timestamp in the future, or a decimals overflow.
     Invalid = 3,
-    /// Fresh, but outside the deviation band around the median.
+    /// Fresh, but outside the band around the price; not used.
     Outlier = 4,
 }
 
@@ -186,11 +192,14 @@ pub enum Verdict {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Check {
     pub verdict: Verdict,
-    /// Median of the fresh sources; 0 when none are fresh.
+    /// The price: median of the sources used; on `Disagreement` or
+    /// `TooFewFresh`, the median of all fresh sources (0 when none).
     pub median: i128,
-    /// Largest distance of a fresh source from the median, in basis points.
+    /// Largest distance of a used source from the price, in basis points.
+    /// On `Disagreement`, the largest distance of any fresh source from the
+    /// median of all fresh sources.
     pub spread_bps: i128,
-    /// The oldest timestamp among the fresh sources; 0 when none are fresh.
+    /// The oldest timestamp among the sources used; 0 when none are fresh.
     pub timestamp: u64,
     pub readings: Vec<Reading>,
 }
@@ -706,32 +715,101 @@ fn evaluate(env: &Env, feed: &Feed, decimals: u32) -> Check {
     }
 
     let med = median(env, &fresh);
-    let mut spread: i128 = 0;
+    let spread = max_dev(&fresh, med);
+    if spread <= feed.max_dev_bps as i128 {
+        return Check {
+            verdict: Verdict::Ok,
+            median: med,
+            spread_bps: spread,
+            timestamp: oldest,
+            readings,
+        };
+    }
+
+    // The fresh sources do not all agree. A strict majority of them that
+    // agree with each other may still price the asset: their median is used
+    // and the rest are marked as outliers. A minority can never set the price.
+    if let Some((price, used_spread)) = majority(env, &fresh, med, feed) {
+        let mut marked = Vec::<Reading>::new(env);
+        let mut used_oldest = u64::MAX;
+        for mut r in readings.iter() {
+            if r.status == SourceStatus::Ok {
+                if dev_bps(r.price, price) > feed.max_dev_bps as i128 {
+                    r.status = SourceStatus::Outlier;
+                } else if r.timestamp < used_oldest {
+                    used_oldest = r.timestamp;
+                }
+            }
+            marked.push_back(r);
+        }
+        return Check {
+            verdict: Verdict::Ok,
+            median: price,
+            spread_bps: used_spread,
+            timestamp: used_oldest,
+            readings: marked,
+        };
+    }
+
     let mut marked = Vec::<Reading>::new(env);
     for mut r in readings.iter() {
-        if r.status == SourceStatus::Ok {
-            let d = dev_bps(r.price, med);
-            if d > spread {
-                spread = d;
-            }
-            if d > feed.max_dev_bps as i128 {
-                r.status = SourceStatus::Outlier;
-            }
+        if r.status == SourceStatus::Ok && dev_bps(r.price, med) > feed.max_dev_bps as i128 {
+            r.status = SourceStatus::Outlier;
         }
         marked.push_back(r);
     }
-    let verdict = if spread > feed.max_dev_bps as i128 {
-        Verdict::Disagreement
-    } else {
-        Verdict::Ok
-    };
     Check {
-        verdict,
+        verdict: Verdict::Disagreement,
         median: med,
         spread_bps: spread,
         timestamp: oldest,
         readings: marked,
     }
+}
+
+/// Largest distance of any value from `med`, in basis points.
+fn max_dev(values: &Vec<i128>, med: i128) -> i128 {
+    let mut spread: i128 = 0;
+    for v in values.iter() {
+        let d = dev_bps(v, med);
+        if d > spread {
+            spread = d;
+        }
+    }
+    spread
+}
+
+/// When the fresh sources disagree: the price a strict majority of them
+/// agrees on, and the spread among that majority. `None` when no strict
+/// majority of at least `min_sources` sits inside the band.
+///
+/// The sources within the band of the overall median are taken, and their
+/// own median is the candidate price. Every fresh source is then measured
+/// against the candidate; the ones inside the band must be a strict majority
+/// of all fresh sources and at least `min_sources`.
+fn majority(env: &Env, fresh: &Vec<i128>, med: i128, feed: &Feed) -> Option<(i128, i128)> {
+    let band = feed.max_dev_bps as i128;
+    let mut near = Vec::<i128>::new(env);
+    for v in fresh.iter() {
+        if dev_bps(v, med) <= band {
+            near.push_back(v);
+        }
+    }
+    if near.is_empty() {
+        return None;
+    }
+    let price = median(env, &near);
+    let mut agreeing = Vec::<i128>::new(env);
+    for v in fresh.iter() {
+        if dev_bps(v, price) <= band {
+            agreeing.push_back(v);
+        }
+    }
+    let n = agreeing.len();
+    if n < feed.min_sources || n * 2 <= fresh.len() {
+        return None;
+    }
+    Some((price, max_dev(&agreeing, price)))
 }
 
 #[cfg(test)]

@@ -123,6 +123,16 @@ export async function invoke(user: string, sign: Signer, contract: string, fn: s
   return submit(await sign(tx.toXDR()));
 }
 
+/** Any single operation (for example deploying a contract): Stellar RPC prepares it, the visitor's wallet signs it. */
+export async function sendOp(user: string, sign: Signer, op: xdr.Operation): Promise<Sent> {
+  const acct = await server.getAccount(user);
+  const raw = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase }).addOperation(op).setTimeout(300).build();
+  let tx;
+  try { tx = await server.prepareTransaction(raw); }
+  catch (e) { throw new Error(cleanError(String((e as Error).message ?? e))); }
+  return submit(await sign(tx.toXDR()));
+}
+
 export async function addTrustlines(user: string, sign: Signer, codes: string[]): Promise<Sent> {
   const acct = await server.getAccount(user);
   const b = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase });

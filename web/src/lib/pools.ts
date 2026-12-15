@@ -62,7 +62,7 @@ export const KNOWN: Record<string, { name: string; maxAge: number; key: "address
   CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF: { name: "RedStone", maxAge: 86400, key: "address" },
   [C.reflector]: { name: "Reflector · CEXs & DEXs", maxAge: 900, key: "symbol" },
   [C.redstoneAdapter]: { name: "RedStone (adapter)", maxAge: 86400, key: "symbol" },
-  [C.chainlinkAdapter]: { name: "Chainlink (adapter)", maxAge: 90000, key: "symbol" },
+  [C.chainlinkAdapter]: { name: "Chainlink (adapter)", maxAge: 86400, key: "symbol" },
   [C.demoOracle]: { name: "Demo feed (movable)", maxAge: 900, key: "address" },
   [C.crosscheck]: { name: "Crosscheck", maxAge: 900, key: "address" },
   [C.demoCrosscheck]: { name: "Crosscheck (demo)", maxAge: 900, key: "address" },
@@ -113,13 +113,27 @@ async function quote(net: Net, source: string, asset: string, symbol: string, mi
   return { source, name, usd: Number(p.price) / 10 ** dec, ts, fresh: now() - ts <= (k?.maxAge ?? 900), mine };
 }
 
-/** Crosscheck's own rule applied to a set of quotes: ≥2 fresh, all within 2% of their median. */
+const med = (v: number[]) => { const x = [...v].sort((a, b) => a - b); const n = x.length; return n % 2 ? x[(n - 1) / 2] : (x[n / 2 - 1] + x[n / 2]) / 2; };
+const dev = (v: number, m: number) => (Math.abs(v - m) / m) * 100;
+
+/**
+ * Crosscheck v3's rule (contracts/crosscheck/src/lib.rs, `evaluate` and `majority`) applied to a set of quotes:
+ * at least 2 fresh; all within 2% of their median, or else a strict majority of the fresh ones (at least 2)
+ * within 2% of the median of the ones near the overall median. `spreadPct` is the gap among the sources used.
+ */
 function judge(qs: Quote[]): { verdict: AssetRow["verdict"]; spreadPct: number | null } {
-  const fresh = qs.filter((q) => q.fresh && q.usd && q.usd > 0).map((q) => q.usd!) .sort((a, b) => a - b);
+  const fresh = qs.filter((q) => q.fresh && q.usd && q.usd > 0).map((q) => q.usd!);
   if (fresh.length < 2) return { verdict: "too-few", spreadPct: null };
-  const m = fresh.length % 2 ? fresh[(fresh.length - 1) / 2] : (fresh[fresh.length / 2 - 1] + fresh[fresh.length / 2]) / 2;
-  const spread = Math.max(...fresh.map((v) => Math.abs(v - m) / m)) * 100;
-  return { verdict: spread <= 2 ? "agree" : "disagree", spreadPct: spread };
+  const m = med(fresh);
+  const spread = Math.max(...fresh.map((v) => dev(v, m)));
+  if (spread <= 2) return { verdict: "agree", spreadPct: spread };
+  const near = fresh.filter((v) => dev(v, m) <= 2);
+  if (near.length) {
+    const p = med(near);
+    const agreeing = fresh.filter((v) => dev(v, p) <= 2);
+    if (agreeing.length >= 2 && agreeing.length * 2 > fresh.length) return { verdict: "agree", spreadPct: Math.max(...agreeing.map((v) => dev(v, p))) };
+  }
+  return { verdict: "disagree", spreadPct: spread };
 }
 
 /** Sells `amount` of a classic asset into USDC on the Stellar DEX (best path), as Horizon quotes it right now. */
@@ -174,8 +188,10 @@ export async function checkPool(net: Net, pool: string, onProgress?: (msg: strin
     // Where the pool's price for this asset really comes from.
     let sources: string[] = [];
     let quotes: Quote[] = [];
+    let own: { verdict: number; spread_bps: bigint } | undefined;
     if (kind === "crosscheck") {
-      const chk = await tryRead<{ readings: { oracle: string; price: bigint; timestamp: bigint; status: number }[] }>(net, oracle, "check", [stellarKey(a)]);
+      const chk = await tryRead<{ verdict: number; spread_bps: bigint; readings: { oracle: string; price: bigint; timestamp: bigint; status: number }[] }>(net, oracle, "check", [stellarKey(a)]);
+      own = chk;
       sources = chk?.readings.map((r) => r.oracle) ?? [];
       quotes = (chk?.readings ?? []).map((r) => ({
         source: r.oracle, name: KNOWN[r.oracle]?.name ?? r.oracle.slice(0, 6), usd: r.price > 0n ? Number(r.price) / 1e7 : null,
@@ -195,7 +211,10 @@ export async function checkPool(net: Net, pool: string, onProgress?: (msg: strin
         }
       }
     }
-    const { verdict, spreadPct } = judge(quotes);
+    // A Crosscheck pool is judged by its own on-chain verdict (its own band and minimum); others by our default rule.
+    const { verdict, spreadPct } = own
+      ? { verdict: (["agree", "too-few", "disagree"] as const)[Number(own.verdict)], spreadPct: Number(own.spread_bps) / 100 }
+      : judge(quotes);
 
     let depth: AssetRow["depth"] = null;
     if (net === "mainnet" && sacName && poolPrice) {

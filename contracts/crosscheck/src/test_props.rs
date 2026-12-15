@@ -109,6 +109,37 @@ proptest! {
         prop_assert_eq!(p.cc.lastprice(&p.xlm), None);
     }
 
+    /// Fewer than half the sources manipulated (by 10% or more, either way)
+    /// can never set the price: the honest majority does, and the answer
+    /// stays inside the honest sources' range.
+    #[test]
+    fn a_manipulated_minority_never_sets_the_price(
+        base in 1_000_000i128..1_000_000_000_000_000,
+        n in 3usize..=5,
+        offsets in prop::collection::vec(-50i64..=50, 5),
+        jumps in prop::collection::vec(prop_oneof![1_000i64..=1_000_000, -9_000i64..=-1_000], 2),
+        first_bad in 0usize..5,
+    ) {
+        let bad_count = (n - 1) / 2; // strictly fewer than half
+        let honest = n - bad_count;
+        let p = build(&std::vec![7u32; n], 2.min(honest as u32), 0);
+        let mut lo = i128::MAX;
+        let mut hi = i128::MIN;
+        for (i, o) in p.oracles.iter().enumerate() {
+            let slot = (i + n - first_bad % n) % n; // which sources are bad varies
+            if slot < bad_count {
+                o.set(&p.xlm, &at(base, jumps[slot], 7), &NOW);
+            } else {
+                let v = at(base, offsets[i], 7);
+                lo = lo.min(v);
+                hi = hi.max(v);
+                o.set(&p.xlm, &v, &NOW);
+            }
+        }
+        let got = p.cc.lastprice(&p.xlm).unwrap();
+        prop_assert!(got.price >= lo && got.price <= hi);
+    }
+
     /// With the fallback on, a manipulated source can never make lastprice
     /// return anything but the earlier agreed price or nothing.
     #[test]

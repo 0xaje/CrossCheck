@@ -28,6 +28,7 @@ struct World<'a> {
     ustry: Address,
     dex: MockOracleClient<'a>, // 14 dp, base USD
     reference: MockOracleClient<'a>, // 8 dp, base USD
+    third: MockOracleClient<'a>, // 7 dp, base USD; a source only in world_three
     cc: CrosscheckClient<'a>,
     pool_s: pool::Client<'a>,
     pool_g: pool::Client<'a>,
@@ -69,10 +70,19 @@ fn deploy_pool<'a>(
 }
 
 fn world<'a>() -> World<'a> {
-    world_with_hold(0)
+    world_with(0, false)
 }
 
 fn world_with_hold<'a>(hold_secs: u64) -> World<'a> {
+    world_with(hold_secs, false)
+}
+
+/// Like `world`, with a third independent source in every feed.
+fn world_three<'a>() -> World<'a> {
+    world_with(0, true)
+}
+
+fn world_with<'a>(hold_secs: u64, three: bool) -> World<'a> {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().with_mut(|l| {
@@ -99,6 +109,9 @@ fn world_with_hold<'a>(hold_secs: u64) -> World<'a> {
     dex.set(&a_ustry, &106_000_000_000_000, &NOW); // $1.06
     reference.set(&a_usdc, &100_000_000, &NOW);
     reference.set(&a_ustry, &106_000_000, &(NOW - 7_000)); // $1.06, ~2h old
+    let third = MockOracleClient::new(&env, &env.register(MockOracle, (7u32,)));
+    third.set(&a_usdc, &10_000_000, &NOW);
+    third.set(&a_ustry, &10_610_000, &NOW); // $1.061
 
     // Both assets priced from the DEX feed plus a slow reference feed, set at
     // deployment; later changes would wait for the 1-hour timelock.
@@ -107,19 +120,29 @@ fn world_with_hold<'a>(hold_secs: u64) -> World<'a> {
         [&a_usdc, &a_ustry].map(|a| InitialFeed {
             asset: a.clone(),
             config: FeedConfig {
-                sources: vec![
-                    &env,
-                    SourceConfig {
-                        oracle: dex.address.clone(),
-                        asset: a.clone(),
-                        heartbeat: DEX_HEARTBEAT,
-                    },
-                    SourceConfig {
-                        oracle: reference.address.clone(),
-                        asset: a.clone(),
-                        heartbeat: REF_HEARTBEAT,
-                    },
-                ],
+                sources: {
+                    let mut v = vec![
+                        &env,
+                        SourceConfig {
+                            oracle: dex.address.clone(),
+                            asset: a.clone(),
+                            heartbeat: DEX_HEARTBEAT,
+                        },
+                        SourceConfig {
+                            oracle: reference.address.clone(),
+                            asset: a.clone(),
+                            heartbeat: REF_HEARTBEAT,
+                        },
+                    ];
+                    if three {
+                        v.push_back(SourceConfig {
+                            oracle: third.address.clone(),
+                            asset: a.clone(),
+                            heartbeat: DEX_HEARTBEAT,
+                        });
+                    }
+                    v
+                },
                 min_sources: 2,
                 max_dev_bps: 200,
                 hold_secs,
@@ -150,6 +173,7 @@ fn world_with_hold<'a>(hold_secs: u64) -> World<'a> {
         ustry,
         dex,
         reference,
+        third,
         cc,
         pool_s,
         pool_g,
@@ -308,4 +332,56 @@ fn fallback_keeps_the_pool_usable_at_the_honest_price_during_an_attack() {
         &vec![&w.env, req(2, &w.ustry, 1_000_0000000), req(4, &w.usdc, 500_0000000)],
     );
     assert_eq!(TokenClient::new(&w.env, &w.usdc).balance(&u), 500_0000000);
+}
+
+/// Three sources on a real Blend pool: one source is pushed 100x. The two
+/// that agree outvote it, so the pool keeps pricing USTRY at about $1.06.
+/// The attacker's 85k borrow is refused (its collateral is worth ~$1,590),
+/// while an honest borrow, and so liquidations, still work.
+#[test]
+fn three_sources_keep_the_pool_running_and_still_stop_the_attack() {
+    let w = world_three();
+    let a_ustry = Asset::Stellar(w.ustry.clone());
+    w.dex.set(&a_ustry, &10_673_000_000_000_000, &NOW);
+    let c = w.cc.check(&a_ustry);
+    assert_eq!(c.verdict, Verdict::Ok);
+    assert_eq!(c.readings.get(0).unwrap().status, SourceStatus::Outlier);
+    assert_eq!(c.median, 1_0605000);
+
+    let attacker = borrower(&w, 1_500_0000000);
+    let attack = vec![
+        &w.env,
+        req(2, &w.ustry, 1_500_0000000),
+        req(4, &w.usdc, 85_000_0000000),
+    ];
+    assert!(w.pool_g.try_submit(&attacker, &attacker, &attacker, &attack).is_err());
+    // The single-source pool, reading only the manipulated feed, lends.
+    w.pool_s.submit(&attacker, &attacker, &attacker, &attack);
+
+    let u = borrower(&w, 1_000_0000000);
+    w.pool_g.submit(
+        &u,
+        &u,
+        &u,
+        &vec![&w.env, req(2, &w.ustry, 1_000_0000000), req(4, &w.usdc, 500_0000000)],
+    );
+    assert_eq!(TokenClient::new(&w.env, &w.usdc).balance(&u), 500_0000000);
+    let _ = &w.third;
+}
+
+/// Blend v2 refuses any price older than 24 hours. Crosscheck reports the
+/// oldest timestamp among the sources it used, so a source's heartbeat must
+/// be at most 24 hours (86,400 s) for a Blend pool; our testnet feeds use
+/// 86,400 s at most. This pins the limit against Blend's own contract.
+#[test]
+fn blend_refuses_prices_older_than_24_hours() {
+    let w = world();
+    let a_ustry = Asset::Stellar(w.ustry.clone());
+    let u = borrower(&w, 1_000_0000000);
+    let reqs = vec![&w.env, req(2, &w.ustry, 1_000_0000000), req(4, &w.usdc, 100_0000000)];
+    // The single-source pool reads the DEX mock directly.
+    w.dex.set(&a_ustry, &106_000_000_000_000, &(NOW - 86_400 - 1));
+    assert!(w.pool_s.try_submit(&u, &u, &u, &reqs).is_err());
+    w.dex.set(&a_ustry, &106_000_000_000_000, &(NOW - 86_400));
+    w.pool_s.submit(&u, &u, &u, &reqs);
 }

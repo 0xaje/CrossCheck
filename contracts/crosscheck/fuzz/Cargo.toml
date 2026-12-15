@@ -1,0 +1,27 @@
+[package]
+name = "crosscheck-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Coverage-guided fuzzing of Crosscheck's verdict (cargo-fuzz, libFuzzer). Needs nightly Rust on Linux or macOS."
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+crosscheck = { path = ".." }
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }
+
+[[bin]]
+name = "verdict"
+path = "fuzz_targets/verdict.rs"
+test = false
+doc = false
+bench = false
+
+# Kept out of the contracts' workspace: it builds with nightly and libFuzzer.
+[workspace]
+members = ["."]

@@ -7,7 +7,76 @@ Every claim Crosscheck makes should be checkable here. All items are on **Stella
 - **Upkeep:** new evidence is added when it happens; nothing is ever edited to look better.
 - **On-chain only.** Every claim here is a transaction or a ledger entry anyone can look up. Where Crosscheck's verdict matters, it is recorded with a `refresh` transaction, whose return value (the full verdict and every source's reading) is stored with the transaction. Results of `cargo test` are listed separately as tests.
 
-## Contracts (current)
+## Crosscheck v3 (current, 15 Dec 2026)
+
+**What changed from v2.** v2 refused whenever any fresh source sat outside the band, so one bad source among three paused the pool, liquidations included. In v3 a strict majority of the fresh sources (and at least `min_sources`) that agree within the band sets the price; the others are reported as `Outlier` (status 4) in `check`. With no such majority (for example one against one) there is still no price. Tests: `three_sources_outvote_one_bad_source`, `one_against_one_is_refused`, `an_even_split_is_refused`, `an_outlier_does_not_count_towards_the_minimum`, `two_bad_sources_among_five_are_outvoted_three_bad_are_not`, the property test `a_manipulated_minority_never_sets_the_price`, and on Blend's own contracts `three_sources_keep_the_pool_running_and_still_stop_the_attack`.
+
+**Heartbeats capped at 24 h.** Blend v2 refuses any price older than 24 h (`test_blend::blend_refuses_prices_older_than_24_hours`, run against Blend's release pool), and Crosscheck reports the oldest timestamp among the sources it used. v2 gave Chainlink 90,000 s, which left a window of up to an hour each day where Crosscheck returned a price Blend would refuse. v3 feeds use at most 86,400 s.
+
+| Contract | ID | Tx |
+|---|---|---|
+| Crosscheck v3 | `CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2` | upload [`9ced6e6d…`](https://stellar.expert/explorer/testnet/tx/9ced6e6dc792c7e319703ec3a808842b555bcce100a539adc2f0de9ad0cc5848), deploy [`b402b46a…`](https://stellar.expert/explorer/testnet/tx/b402b46ae0861c162386024fc8d74999ca71e0571ef296c3a171f137254777e8) 10:05 UTC |
+| Blend v2 pool "Crosschecked" (price source = Crosscheck v3) | `CCPFBER5JQDNGETS5YLVFPMHKP4VMNO2BOXJHHYIQXGGT3W324L734QG` | [`11c9e86f…`](https://stellar.expert/explorer/testnet/tx/11c9e86f4eb2ff2cabf5859e70a06dd910ca8c6e656bcc4cacfe8b63fcba8ab6) |
+| Demo Crosscheck v3 (DEMO ONLY) | `CBG4CNRRZ3FC3RJ4EUEPQG3PTNE7DEI5V6CYMJEQTYF5BZUEFJ34KX22` | [`7c902784…`](https://stellar.expert/explorer/testnet/tx/7c902784ec1dabfd018730713818100a1ec7e1bec309c1497e38fcea9f760963) |
+| Demo pool "Crosschecked (demo)" (DEMO ONLY) | `CCZ2RZYQMA6RWLHIUGZXHOAZOPQV4WZQPQ6Z72BUCJDDMY4LHOW45ECI` | [`1d566ff8…`](https://stellar.expert/explorer/testnet/tx/1d566ff8e4530e4344cd3bf2e41e1e6ec314c84cada8be0d4dfa95cec9345f3e) |
+
+Unchanged and reused: Chainlink adapter `CCGTZ3…B5BR`, RedStone adapter `CAT3YO…JY5L`, demo feed `CBPFAS…AKZG`, single-source demo pool `CBI6ZK…S4O3`, faucet `CBHVLF…W5IE`, tokens and Blend infrastructure.
+
+**Build (reproducible):** `stellar contract build` (soroban-sdk 30.0.0, Rust 1.100.1, Stellar CLI 30.0.1) gives Crosscheck v3 `c12ed0809ad95ada80cf1c14202fd7af2eb0cf22391f91944d6a12828afecc47`. The code installed on-chain, fetched with `stellar contract fetch` for both `CCOL7Q…MUG2` and `CBG4CN…KX22`, has the same hash. The adapters are unchanged (hashes below).
+
+**Pool setup** (15 Dec 2026, admin account): reserves tUSDC [`5c3ab4c4…`](https://stellar.expert/explorer/testnet/tx/5c3ab4c46f77ead9581a6b8aa99c9ecf15ae0511ec3e3ea4e30c2732d6a06370) / [`a16e9e53…`](https://stellar.expert/explorer/testnet/tx/a16e9e53331b255bc0169e441e62f338cc26b4de6900dd29cb8a2d05cc9f8e2b) and tBTC [`7909a258…`](https://stellar.expert/explorer/testnet/tx/7909a25870ef6e1d60e87fd40b5e033d75178011d15bc3b56e3befd3915643dc) / [`915cee9c…`](https://stellar.expert/explorer/testnet/tx/915cee9c995fdb1c931b75760688bbd0601604804a2d8d992fb77b96682241aa); backstop LP joined [`2d7a552b…`](https://stellar.expert/explorer/testnet/tx/2d7a552bd633967816438ecfe69fb6c5f782eeacc25a40803c26d6f98e0609f9) and deposited [`440ee0a9…`](https://stellar.expert/explorer/testnet/tx/440ee0a9da139cfe7666e434706e7d699689aa9232356e447d865a6d1ad7a113); status set and updated to active [`5c448d66…`](https://stellar.expert/explorer/testnet/tx/5c448d66fef22dd417fcdbb08ebd95cd597e00f4140810e0287e2fc492ab41d0) [`4d51df4b…`](https://stellar.expert/explorer/testnet/tx/4d51df4bb4803d1bd1b8e8dd30f13eeb93598ec7c8695d1c2b06f9b321e08ac8); 100,000 tUSDC supplied [`ffdd6290…`](https://stellar.expert/explorer/testnet/tx/ffdd62908ff83dba8adb9e18a7ac0a83ed99453c54a34893359ac642ffbb02ea).
+
+**A borrow priced through Crosscheck v3:** 1 tBTC collateral → 10,000 tUSDC, [`46699eb4…`](https://stellar.expert/explorer/testnet/tx/46699eb4bde686dfb385e85fb705add2a8efc59f6f9918c7ca76ad29d30deeda) (ledger 6261116).
+
+**Feeds (v3):** BTC, ETH, tBTC (as BTC), tUSDC (as USDC). Sources Reflector `CCYOZJ…RN63` (900 s), RedStone via adapter (86,400 s), Chainlink via adapter (86,400 s). `min_sources` 2, `max_dev_bps` 200, `hold_secs` 0, timelock 3,600 s.
+
+**Verdicts recorded on the ledger** (`refresh` sent by the admin account, 15 Dec 2026 10:08–10:09 UTC; return values read back with RPC `getTransaction`). All four: verdict 0, all three sources fresh (status 0). Prices at 7 dp of USD:
+
+| Asset | Price | Reflector | RedStone | Chainlink | Gap | Ledger | Tx |
+|---|---|---|---|---|---|---|---|
+| BTC | 45,037.83 | 44,993.66 | 45,084.70 | 45,037.83 | 10 bps | 6261136 | [`b23d9625…`](https://stellar.expert/explorer/testnet/tx/b23d9625f248a57559079cc2ee220b1dc0efb1cdc82204565b085f36945b121f) |
+| ETH | 1,375.55 | 1,375.55 | 1,379.39 | 1,372.99 | 27 bps | 6261138 | [`524d1d27…`](https://stellar.expert/explorer/testnet/tx/524d1d27bb68b3a325f90fefb625c91a4edb07c308bdb9011ea79c0aa4994c76) |
+| tBTC | 45,037.83 | 44,993.66 | 45,084.70 | 45,037.83 | 10 bps | 6261140 | [`c5b9e40f…`](https://stellar.expert/explorer/testnet/tx/c5b9e40f259e6e44bacecd2d445ee82d9901d6145878aebc2d8855ee966eaab4) |
+| tUSDC | 0.9998 | 0.9998 | 0.9999 | 0.9998 | 0 bps | 6261142 | [`01a55c99…`](https://stellar.expert/explorer/testnet/tx/01a55c99a9ed83d32cb419ba6ae6b92a4c39f7e82451c4d4be7e5d2203593ed7) |
+
+### The attack against v3 (DEMO ONLY, 15 Dec 2026)
+
+Demo Crosscheck v3 prices tXLM from three sources: the demo feed (anyone may move it for 5 minutes), Reflector XLM and RedStone XLM. Run from a new wallet `GBB24XCCJLV257XXSZ6MRWFQEGAB5GUZMPEZRSN6JG6UJ7M6SGKIIEKB` with `scripts/evidence/attack-v3.sh`, the same steps as the website:
+
+| Step | What happened | Tx |
+|---|---|---|
+| Claim | 1,000 tXLM + 100 tUSDC from the faucet | [`a826ae7e…`](https://stellar.expert/explorer/testnet/tx/a826ae7e4799e21d11810e4560c3c14e3837ef771ab87d5c68b05f9b17cd8dcf) |
+| Collateral | 500 tXLM into the single-source demo pool, and 500 into the Crosschecked demo pool | [`a356559e…`](https://stellar.expert/explorer/testnet/tx/a356559e2173871a0323710daaeed46f64cb5b76db82c8bb0479e9f393f5eb78), [`abf1beb6…`](https://stellar.expert/explorer/testnet/tx/abf1beb67e621b6417a94f392a2dc4cc1b69ca460a86e5093556fb1647913710) |
+| Move | Demo feed for tXLM moved 100×: $0.1182 → $11.82 | [`6a1d1123…`](https://stellar.expert/explorer/testnet/tx/6a1d11230b0deb043058b3bfd733b3962f1a1eff6130c89036167415fefe64d1) |
+| Verdict | `refresh`: verdict 0, price 0.1181824; demo feed status 4 (Outlier) at 11.8183366; Reflector 0.1181833 and RedStone 0.1181815 used, 0 bps apart (ledger 6261213) | [`6649527b…`](https://stellar.expert/explorer/testnet/tx/6649527bee42f7473fc9d523f1307b4d9780ab01d4a69551e3b5fbbd0002905e) |
+| Refused | Crosschecked demo pool: borrow 3,000 tUSDC. **FAILED** on the ledger (6261215) with Blend pool error `#1205` (InvalidHf): at the honest price, ~$59 of collateral can't support it. Sent with `build-swap.mjs` because wallets refuse to send a call that will fail | [`30520afd…`](https://stellar.expert/explorer/testnet/tx/30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502) |
+| No pause | Crosschecked demo pool, during the attack: borrow 20 tUSDC. Succeeded | [`a14bc82e…`](https://stellar.expert/explorer/testnet/tx/a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87) |
+| Lent | Single-source demo pool: borrow 3,000 tUSDC. Succeeded: about 90× what the collateral is worth | [`47f2317f…`](https://stellar.expert/explorer/testnet/tx/47f2317f5c594a26e2ab8939fd90e03ee447d1986991b5f2f92f4f07c21dc542) |
+| Reset | Demo feed back to the honest price | [`2f6f9d60…`](https://stellar.expert/explorer/testnet/tx/2f6f9d608ee627296c40e10bc7d3c4cf656926b7ce2bbf98f407897d0558b599) |
+
+---
+
+### Launch a protected pool, run from the website (15 Dec 2026)
+
+The website's *Launch a protected pool* page (`web/src/pages/Launch.tsx`) was run end to end on testnet from a fresh account (`GCFBVJ75HKFLOH6BUFSKPEWTTOMYF6NZEQBQVA6SIGYH6ZFPKQOME73M`, funded by Friendbot). The page built every transaction; the account signed each one. Result: a new Crosscheck (admin = that account, code hash `c12ed080…`, the same as Crosscheck v3) and an active Blend v2 pool priced by it, registered by Blend's pool factory (`is_pool` = true).
+
+| Step | Tx (10:46–10:47 UTC) |
+|---|---|
+| Deploy Crosscheck `CAU36PTYCCSEZYFLQJFSGB7VUKUDZUDHJJFVMV24JOT5UYDD74UDKGOR` | [`dabb01a8…`](https://stellar.expert/explorer/testnet/tx/dabb01a82a5b995fc59da2e35cf0918002223054ad78c41d79c991798242b952) |
+| Blend factory deploys pool `CDPK3PAS64O4C4KJKSZO756SNUAY33OIVEFRW5WO3I6CV3BLRLNL6LQL` (oracle = that Crosscheck) | [`d3dc10b5…`](https://stellar.expert/explorer/testnet/tx/d3dc10b5296f6d484a99cc7d9d3273d1835cfca302a0b5e4d4e0580f03dfae95) |
+| tUSDC reserve: queue, set | [`9b29515d…`](https://stellar.expert/explorer/testnet/tx/9b29515dd0efa054a9d72199be52d286bb9558cd4163237b23d171ff81ac6d6f), [`d90b1db4…`](https://stellar.expert/explorer/testnet/tx/d90b1db48894fd720cb8179bc9a0494a64fbb13fc4798f0fd01d01b759d6b857) |
+| tBTC reserve: queue, set | [`5271e3b5…`](https://stellar.expert/explorer/testnet/tx/5271e3b5bbb8c7bd7a70e8494ce3ed6cc1cc77772da90a8b1cc401ba48da9020), [`3cbaf373…`](https://stellar.expert/explorer/testnet/tx/3cbaf37361d582485e37c0b0a6ae2b906046c9c0b60510cc8057d078c08887a9) |
+| Claim 50,000 backstop LP tokens | [`81339c41…`](https://stellar.expert/explorer/testnet/tx/81339c4130ccda66a50303fb6805f83422effedbcd67226cccf45b0cccbd8cf1) |
+| Backstop deposit | [`76753fb5…`](https://stellar.expert/explorer/testnet/tx/76753fb5980f70a8f6c57fa7a1922e5e4f207bac6db9865eed27c8bbedc346c9) |
+| `set_status(3)`, then `update_status` → 1 (active) | [`7e455eb4…`](https://stellar.expert/explorer/testnet/tx/7e455eb49a5a00b1e57b781204e1eae23982e3da804bc8c55c072f958cd6471c), [`126b2e78…`](https://stellar.expert/explorer/testnet/tx/126b2e78550890a3807ed6114625560ab059f2a386ac7ff7cb9e53a5823e1ce8) |
+
+**Backstop-token faucet (DEMO ONLY)** `CAS2YPW66E2KJTPKEVPLYLMLVON73DOACTGK5NKDRNNJKSWDJGOE6MEH`, the same `faucet` contract as the attack demo, giving 50,000 Comet BLND:USDC LP tokens per wallet per day: deploy [`5f79c724…`](https://stellar.expert/explorer/testnet/tx/5f79c72481aa88584e3f943bf10a90dac7df50f840196f25bedef05387e9f469) (10:38 UTC). The LP tokens were minted by joining the Comet pool with test BLND and USDC ([`e5f862a5…`](https://stellar.expert/explorer/testnet/tx/e5f862a5053c2cbc5ba915b942e0795afbe06d7de3289a9c33b8039f42bfc94b), [`2fa7b6c9…`](https://stellar.expert/explorer/testnet/tx/2fa7b6c93c2e87573c76b7a9d6c7f92622c952079d8f39fa3f2ffe85360778de), [`8e50684c…`](https://stellar.expert/explorer/testnet/tx/8e50684c6c783cbdb547c8ce711ccd43f1ed00a196873b6b8ee3de5eedb408aa), [`c2621c8a…`](https://stellar.expert/explorer/testnet/tx/c2621c8adb85e407e9fa31e2acc53715bee8ba757978076f251208c92c1daafb), [`a081b862…`](https://stellar.expert/explorer/testnet/tx/a081b862ce3ecb504b429c47fdb4b3c1ab6f704d2090e34fac446308a97f9922)), then 1,250,000 were sent to the faucet ([`a2fe0f25…`](https://stellar.expert/explorer/testnet/tx/a2fe0f2584f9b218434651b125276129133631948af56567198e9c158881ac0e)): enough for 24 launches before it needs topping up.
+
+## Crosscheck v2 (14 Dec 2026, kept live as a record)
+
+Everything below was recorded on v2 (`CDS5XO…OSPM`, pool `CCEAGQ…VAYQ`, demo Crosscheck `CC37XT…6A4X`, demo pool `CAVKIR…4Z72`). The timelock, admin hand-over and fallback code is unchanged in v3. v2's demo priced tXLM from two sources, so the attack there ended with **no price**: with one against one there is no majority, and v3 behaves the same way.
+
+### Contracts (v2)
 
 | Contract | ID | Created by tx (2026-12-14, UTC) |
 |---|---|---|
@@ -35,7 +104,7 @@ A second build in a separate folder gave the same three hashes. Checked on Windo
 
 **Chainlink testnet update rhythm** (last 6 rounds, read from the proxy with `get_round`): BTC and ETH gaps up to about 6,400 s; USDC exactly about every 86,355 s (24 h). This is why Chainlink sources use a 25-hour heartbeat.
 
-## Price settings (feeds) in Crosscheck (current)
+### Price settings (feeds) in Crosscheck v2
 
 Set in the constructor, so they took effect at deployment. Every later change waits for the **3,600 s timelock**.
 
@@ -60,7 +129,7 @@ Assets: `Other(BTC)`, `Other(ETH)`, `Stellar(tBTC)` priced as BTC, `Stellar(tUSD
 
 Source times (ledger seconds): Reflector 1797291600, RedStone 1797291060, Chainlink 1797290459 (BTC), 1797290339 (ETH), 1797278819 (USDC). Prices in Crosscheck's 7 decimals.
 
-## Timelock in use: switching to the rebuilt RedStone adapter
+### Timelock in use (v2): switching to the rebuilt RedStone adapter
 
 The first feed change after deployment, done in public through the 3,600 s timelock. Each change keeps Reflector and Chainlink and replaces only the RedStone source (`CA5P2C…` → `CAT3YO…`). Before queuing, both adapters returned identical prices for BTC, ETH, USDC and XLM.
 
@@ -74,7 +143,7 @@ The first feed change after deployment, done in public through the 3,600 s timel
 - **The lock holds, on the ledger:** an `apply` for ETH sent by the borrower account before the unlock time is recorded as **FAILED** in ledger 6253351 (23:20:08 UTC), with Crosscheck (`CDS5XO…`) error **#6 = `StillLocked`**: [`c8b8d6d2…`](https://stellar.expert/explorer/testnet/tx/c8b8d6d28fcbbd127c88136644951fea6593d27b5fed06ff6fe10e07e9fc4cbe). It was built without simulation (`scripts/evidence/`) so that the refusal is recorded.
 - **Anyone can apply:** once unlocked, all four changes were applied from the borrower account, not the admin (23:41 UTC). Afterwards every feed lists `CAT3YO…` as its RedStone source, and the verdicts above were recorded through it.
 
-## Crosschecked pool (current): setup and use
+### Crosschecked pool (v2): setup and use
 
 | Step | Tx |
 |---|---|
@@ -90,7 +159,7 @@ The first feed change after deployment, done in public through the 3,600 s timel
 - The borrow transaction used **15,035,605 CPU instructions**, decoded from its envelope (v1 with two sources: 9,726,711). Testnet's per-transaction limit is 400M ([Stellar Lab network limits](https://lab.stellar.org/network-limits), read 14 Dec 2026).
 - A Crosscheck `refresh` with three live sources, on the ledger: CPU budget declared in the transaction and accepted by the network 5.46M–5.93M instructions; fee charged 0.0011–0.0225 XLM (the four transactions above; the higher fees include one-time storage writes).
 
-## Try the attack (demo only): deployed and run on testnet
+### Try the attack on v2 (demo only): deployed and run on testnet
 
 **Demo only.** These contracts exist so visitors can replay the attack themselves. They are separate from the real Crosscheck and pool, and both demo contracts report `demo_only() = true`. Deployed 14 Dec 2026 by `scripts/deploy-demo-testnet.sh`.
 
@@ -151,6 +220,7 @@ Crosscheck is registered by name in the official Stellar Registry, so tools can 
 - The Registry's main ("verified") list on testnet (`CAAXJE…HI4M`, the ID built into `stellar-registry-cli`) has a manager who must approve every new name. Its open channel `unverified` (`CDBL7MNO7UI5OAAIC67UIWKQ4P3S6RVQSFCQXUHUW6TOFCXSYRPNHY4S`) has no manager; the owner signs.
 - `register_contract(crosscheck, CDS5XO…, owner = admin)`, 14 Dec 2026 23:37 UTC: [`9d45f65c…`](https://stellar.expert/explorer/testnet/tx/9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19). Same contract call the official CLI's `register-contract` makes.
 - Lookup afterwards: `fetch_contract_id("crosscheck")` → `CDS5XO4H5AW2TUS3ODDWWZKTI6SS3KJ7PIIW2QI5J4RJIYJM6PABOSPM`; `fetch_contract_owner` → admin `GC5GYM…YUR`.
+- **Moved to v3**, 15 Dec 2026: `update_contract_address(crosscheck, CCOL7Q…MUG2)`, signed by the owner: [`6bf13e0f…`](https://stellar.expert/explorer/testnet/tx/6bf13e0f62f1d39fd4c42d64ae89e12a94694f7c72fa01782b2494ecaaa6555a). `fetch_contract_id("crosscheck")` now returns `CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2`.
 
 ## First version (v1), kept as a record
 
@@ -214,21 +284,30 @@ Each feed below uses two sources, Reflector external CEX & DEX (`CCYOZJ…RN63`,
 
 ## Tests
 
-As of 14 Dec 2026 (soroban-sdk 30.0.0), `cargo test` passes **48 tests**: 37 in `crosscheck`, 2 in `redstone-adapter`, 2 in `chainlink-adapter`, 4 in `demo-oracle` and 3 in `faucet`. The 5 property tests run 300 random cases each, following Stellar's [fuzzing and property-testing guide](https://developers.stellar.org/docs/build/guides/testing/fuzzing). They include:
+As of 15 Dec 2026 (soroban-sdk 30.0.0, Crosscheck v3), `cargo test` passes **55 tests**: 44 in `crosscheck`, 2 in `redstone-adapter`, 2 in `chainlink-adapter`, 4 in `demo-oracle` and 3 in `faucet`. The 6 property tests run 300 random cases each, following Stellar's [fuzzing and property-testing guide](https://developers.stellar.org/docs/build/guides/testing/fuzzing). They include:
 
 | Test | What it shows |
 |---|---|
 | `test_blend::blend_pool_runs_on_crosscheck` | A real Blend v2 pool (Blend's own WASM) runs on Crosscheck: deposit, borrow, repay, withdraw |
 | `test_blend::attack_replay_single_source_drained_crosscheck_refuses` | **With mock prices:** the single-source pool lends 85,000 USDC against about $1,590 of USTRY; the Crosscheck pool refuses |
-| `test_blend::crosschecked_pool_pauses_then_recovers` | The cost of failing closed, shown openly: lending pauses while sources disagree, then resumes |
+| `test_blend::three_sources_keep_the_pool_running_and_still_stop_the_attack` | v3 on Blend's own contracts: one of three sources pushed 100x is outvoted; the attacker's 85,000 borrow is refused, an honest borrow works during the attack, and the single-source pool lends |
+| `test_blend::blend_refuses_prices_older_than_24_hours` | Pins Blend's own 24 h price-age limit, the reason every heartbeat is at most 86,400 s |
+| `test_blend::crosschecked_pool_pauses_then_recovers` | The cost of failing closed with two sources, shown openly: lending pauses while they disagree, then resumes |
 | `test_blend::slow_reference_within_heartbeat_is_accepted` | A source that is 20 hours old but within its own heartbeat still counts |
 | `test_blend::fallback_keeps_the_pool_usable_at_the_honest_price_during_an_attack` | With the opt-in fallback on, during the attack the pool keeps the last agreed $1.06: an ordinary borrow works, the attacker's 85,000 borrow is still refused |
-| `test::rejects_when_one_source_is_manipulated_100x` | One source moved 100x makes the verdict "disagree" |
+| `test::rejects_when_one_source_is_manipulated_100x` | With two sources, one moved 100x makes the verdict "disagree" (no majority) |
+| `test::three_sources_outvote_one_bad_source`, `two_bad_sources_among_five_are_outvoted_three_bad_are_not` | A minority of bad sources is outvoted and reported as outliers; a majority that agrees sets the price (stated openly) |
+| `test::one_against_one_is_refused`, `an_even_split_is_refused`, `an_outlier_does_not_count_towards_the_minimum` | No strict majority, or too few agreeing sources, means no price |
 | `test::feed_changes_wait_for_the_timelock`, `replacing_a_live_feed_keeps_the_old_one_until_unlock`, `admin_can_cancel_and_anyone_can_apply` | Feed changes can't take effect before the timelock; the old feed keeps pricing until then |
 | `test::admin_moves_in_two_steps`, `accept_needs_the_proposed_admins_signature` | The admin role can't be taken without the new admin's own signature |
-| `test_props::one_manipulated_source_is_always_refused` | Across random prices, decimals and source counts, one source moved 10% or more never gets a price through |
+| `test_props::one_manipulated_source_is_always_refused` | When every source is required, one source moved 10% or more never gets a price through |
+| `test_props::a_manipulated_minority_never_sets_the_price` | With 3–5 sources and fewer than half moved by 10% or more, the price always comes from, and stays within, the honest sources |
 | `test_props::fallback_only_ever_serves_the_agreed_price` | With the fallback on, a manipulated source never moves the price returned |
 | others | Heartbeat, future timestamps, broken sources, prices that round to zero, decimals overflow, extreme values, invalid configs, self-reference, admin-only changes, arbitrary source data never crashing |
+
+**Fuzzing** (`contracts/crosscheck/fuzz`, cargo-fuzz with libFuzzer, coverage-guided). The target deploys Crosscheck with 1–5 sources of arbitrary prices, timestamps, decimals, heartbeats, band and minimum, then checks on every input: a price only with "agree"; the sources used are at least `min_sources` and a strict majority of the fresh ones; each is within the band; the gap reported is within the band; the price lies within the used sources' range. 15 Dec 2026, on Linux (WSL Ubuntu 24.04, nightly Rust): **31,172 inputs in 600 s, no failure** (coverage 6,445 edges, corpus 180). CI repeats it for 5 minutes on every push.
+
+**Reproducible build.** 15 Dec 2026, the same source rebuilt with `stellar contract build` on Linux (WSL Ubuntu 24.04, Stellar CLI 30.0.1, Rust 1.100.1) gives byte-identical WASM for all five contracts: every hash matches `deployments/wasm-hashes.txt`, which matches the code installed on testnet (`stellar contract fetch`).
 
 ## Timeline
 

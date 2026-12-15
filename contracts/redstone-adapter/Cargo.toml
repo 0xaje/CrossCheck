@@ -3,6 +3,7 @@ name = "redstone-adapter"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "MIT"
 description = "Exposes RedStone per-asset price feed contracts through the SEP-40 lastprice interface."
 
 [lib]

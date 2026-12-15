@@ -33,14 +33,15 @@ export default function Ticket({ initial = "btc", only, wide }: { initial?: stri
   const ok = data?.verdict === 0;
   const tone = !data ? "wait" : ok ? "agree" : "refuse";
   const feeds = only ? FEEDS.filter((f) => only.includes(f.id)) : FEEDS;
-  const isDemo = feed.contract === C.demoCrosscheck;
+  // Sources that were fresh but outvoted by the agreeing majority.
+  const outvoted = ok ? data!.readings.filter((r) => r.status === 4).length : 0;
 
   return (
     <article className={`ticket ${tone} ${wide ? "wide" : ""}`} aria-live="polite">
       <header className="t-head">
-        <div className="chips" role="tablist" aria-label="Asset">
+        <div className="chips" role="group" aria-label="Asset">
           {feeds.map((f) => (
-            <button key={f.id} role="tab" aria-selected={f.id === feedId} className={`chip ${f.id === feedId ? "on" : ""}`} onClick={() => setFeedId(f.id)}>
+            <button key={f.id} type="button" aria-pressed={f.id === feedId} className={`chip ${f.id === feedId ? "on" : ""}`} onClick={() => setFeedId(f.id)}>
               {f.label}
             </button>
           ))}
@@ -49,12 +50,13 @@ export default function Ticket({ initial = "btc", only, wide }: { initial?: stri
 
       <div className="t-body">
       <div className="t-main">
-        <div className="kicker">{isDemo ? "Demo feed + RedStone" : feed.sub} · price for the pool</div>
+        <div className="kicker">{feed.sub} · price for the pool</div>
         <div className={`t-price ${data ? "" : "loading"}`}>
           {data ? (ok ? `$${fmtPrice(data.median, feed.decimals)}` : "No price") : "Reading…"}
         </div>
         <div className="t-verdict">
           <span className={`tag ${tone}`}>{data ? VERDICT[data.verdict] : "Asking every source"}</span>
+          {outvoted > 0 && <span className="tag refuse">{outvoted} outvoted</span>}
           {data && <span className="dim">largest gap <b className="mono">{(Number(data.spread_bps) / 100).toFixed(2)}%</b> · limit {MAX_DEV_BPS / 100}%</span>}
         </div>
       </div>
@@ -62,7 +64,7 @@ export default function Ticket({ initial = "btc", only, wide }: { initial?: stri
       <div className="perf" aria-hidden="true" />
 
       <ul className="t-rows">
-        {(data?.readings ?? Array.from({ length: isDemo ? 2 : 3 }, () => null)).map((r, i) => (
+        {(data?.readings ?? Array.from({ length: 3 }, () => null)).map((r, i) => (
           <li key={r?.oracle ?? i} className={r ? `s${r.status}` : "ghost"}>
             <span className="sdot" />
             <span className="sname">{r ? SOURCE_NAMES[r.oracle] ?? `${r.oracle.slice(0, 6)}…` : "·····"}</span>
@@ -83,8 +85,8 @@ export default function Ticket({ initial = "btc", only, wide }: { initial?: stri
         )}
       </footer>
 
-      {/* min_sources is 2 on every live feed (read from `feed`); the total is the number of sources the check returned */}
-      <Stamp tone={tone} label={`CROSSCHECKED · 2 OF ${data?.readings.length ?? (isDemo ? 2 : 3)} FRESH · WITHIN 2% · `} />
+      {/* every live feed has 3 sources and min_sources 2 (read from `feed`): a majority of the fresh ones must agree */}
+      <Stamp tone={tone} label={`CROSSCHECKED · ${outvoted ? `${data!.readings.length - outvoted} OF ${data!.readings.length} AGREE` : "MAJORITY AGREES"} · WITHIN 2% · `} />
     </article>
   );
 }

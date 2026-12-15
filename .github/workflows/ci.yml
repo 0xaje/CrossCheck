@@ -1,0 +1,83 @@
+# Every push and pull request: contract tests, a reproducible build checked
+# against the code deployed on testnet, coverage-guided fuzzing, and the website build.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  STELLAR_CLI_VERSION: 30.0.1
+
+jobs:
+  contracts:
+    name: Contract tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml pins Rust 1.100.1 and the wasm32v1-none target; rustup installs them on first use.
+      - run: rustup show
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-test-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: cargo test --workspace --locked
+
+  reproducible:
+    name: Rebuild matches testnet
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - name: Install Stellar CLI (official release)
+        run: |
+          curl -sSfL -o stellar.tgz "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          tar xzf stellar.tgz -C /usr/local/bin stellar
+          stellar --version
+      - run: stellar contract build
+      # deployments/wasm-hashes.txt lists the hash of the code installed on-chain for every contract we deployed.
+      - name: Compare with the code deployed on testnet
+        working-directory: target/wasm32v1-none/release
+        run: sha256sum -c ../../../deployments/wasm-hashes.txt
+
+  fuzz:
+    name: Fuzz the verdict
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-fuzz
+            ~/.cargo/registry
+            contracts/crosscheck/fuzz/target
+          key: fuzz-${{ hashFiles('contracts/crosscheck/fuzz/Cargo.lock') }}
+      - run: command -v cargo-fuzz || cargo install cargo-fuzz --locked
+      - name: Run libFuzzer for 5 minutes
+        working-directory: contracts/crosscheck/fuzz
+        run: cargo +nightly fuzz run verdict -- -max_total_time=300
+
+  web:
+    name: Website build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build

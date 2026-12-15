@@ -1,0 +1,29 @@
+{
+  "name": "crosscheck-client",
+  "version": "0.3.0",
+  "description": "Typed TypeScript client for Crosscheck (Stellar testnet), generated from the deployed contract with the Stellar JS SDK binding generator.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "example": "tsc && node examples/verdict.ts",
+    "regenerate": "stellar-js generate --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2 --network testnet --output-dir . --contract-name crosscheck --overwrite"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  },
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  }
+}

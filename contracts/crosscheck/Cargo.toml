@@ -3,7 +3,8 @@ name = "crosscheck"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "A SEP-40 price oracle that takes the median of several independent oracles and refuses to price when they disagree."
+license = "MIT"
+description = "A SEP-40 price oracle that returns the median of the independent oracles a majority agrees on, and no price when no majority agrees."
 
 [lib]
 crate-type = ["cdylib", "rlib"]

@@ -1,14 +1,16 @@
 // Wallet connection through Stellar Wallets Kit (Varial/Freighter, xBull, Lobstr, Albedo, Hana and more).
-import { StellarWalletsKit, Networks, SwkAppDarkTheme } from "@creit.tech/stellar-wallets-kit";
-import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
+// The kit is loaded only when a wallet is first needed, so pages that only read the ledger stay light.
 import { useSyncExternalStore } from "react";
 import { NETWORK } from "./config";
 
-let started = false;
-function start() {
-  if (started) return;
-  StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET, theme: SwkAppDarkTheme });
-  started = true;
+type Kit = typeof import("@creit.tech/stellar-wallets-kit").StellarWalletsKit;
+let kit: Promise<Kit> | null = null;
+function start(): Promise<Kit> {
+  kit ??= Promise.all([import("@creit.tech/stellar-wallets-kit"), import("@creit.tech/stellar-wallets-kit/modules/utils")]).then(([m, u]) => {
+    m.StellarWalletsKit.init({ modules: u.defaultModules(), network: m.Networks.TESTNET, theme: m.SwkAppDarkTheme });
+    return m.StellarWalletsKit;
+  });
+  return kit;
 }
 
 type State = { address: string | null; wrongNetwork: boolean };
@@ -21,7 +23,7 @@ export function useWallet() {
 }
 
 export async function connect() {
-  start();
+  const StellarWalletsKit = await start();
   const { address } = await StellarWalletsKit.authModal();
   localStorage.setItem("cc.address", address);
   set({ address });
@@ -33,14 +35,14 @@ export async function connect() {
 }
 
 export async function disconnect() {
-  try { start(); await StellarWalletsKit.disconnect(); } catch { /* already disconnected */ }
+  try { await (await start()).disconnect(); } catch { /* already disconnected */ }
   localStorage.removeItem("cc.address");
   set({ address: null, wrongNetwork: false });
 }
 
 /** Asks the visitor's wallet to sign. The kit never sees a secret key. */
 export async function sign(xdr: string): Promise<string> {
-  start();
+  const StellarWalletsKit = await start();
   const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
     networkPassphrase: NETWORK.passphrase,
     address: state.address ?? undefined,

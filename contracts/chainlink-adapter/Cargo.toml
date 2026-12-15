@@ -3,6 +3,7 @@ name = "chainlink-adapter"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "MIT"
 description = "Exposes Chainlink Data Feeds on Stellar through the SEP-40 lastprice interface."
 
 [lib]

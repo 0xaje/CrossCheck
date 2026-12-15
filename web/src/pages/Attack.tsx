@@ -92,7 +92,7 @@ export default function Attack() {
     },
     {
       key: "move", title: "Move the tXLM price 100×", done: moved, danger: true,
-      text: "The demo feed lets anyone push its price for 5 minutes. This is the manipulation. Before it is sent, the Crosschecked borrow for the next step is prepared at today's honest price, so it can still be sent once the price is moved.",
+      text: "The demo feed lets anyone push its price for 5 minutes. This is the manipulation. Before it is sent, the Crosschecked borrow for the next step is prepared now (your wallet would refuse to build a borrow that is sure to fail), so it can still be sent once the price is moved.",
       act: () => run("move", async () => {
         if (!live?.xlmPrice) throw new Error("Couldn't read the honest tXLM price.");
         const prep = await prepareRefusable(address!, C.demoPoolCrosschecked, "submit", borrowArgs(address!, HARMLESS), borrowArgs(address!, ATTACK), 1);
@@ -104,7 +104,7 @@ export default function Attack() {
     },
     {
       key: "cc", title: "Borrow 3,000 tUSDC from the Crosschecked pool", done: !!logs.cc, needsMove: true,
-      text: "Crosscheck sees the demo feed at ~$11.9 and RedStone at ~$0.12, 98× apart, so it gives no price. The pool can't value your collateral and stops. Your wallet signs the transaction and the network records it as failed, with the reason.",
+      text: "Crosscheck sees the demo feed at ~$11.8 while Reflector and RedStone both say ~$0.118. The two that agree outvote it, so the pool values your 500 tXLM at about $59 and refuses to lend 3,000. Your wallet signs the transaction and the network records it as failed, with the reason.",
       act: () => run("cc", async () => {
         const p = sessionStorage.getItem(`cc.attack.${address}`);
         if (!p) throw new Error("The prepared borrow is missing. Move the price again (step 5) to prepare it.");
@@ -119,13 +119,20 @@ export default function Attack() {
     },
     {
       key: "verdict", title: "Record Crosscheck's verdict on-chain", done: !!logs.verdict, needsMove: true,
-      text: "refresh asks Crosscheck to evaluate tXLM now and returns the verdict in the transaction itself: proof of why it refused.",
+      text: "refresh asks Crosscheck to evaluate tXLM now and returns the verdict in the transaction itself: which source it outvoted and the price it used.",
       act: () => run("verdict", async () => {
         const sent = await invoke(address!, sign, C.demoCrosscheck, "refresh", [assetArg(TXLM)]);
         const v = sent.returnValue as { verdict?: number; spread_bps?: bigint } | undefined;
-        return { step: "verdict", sent, note: v ? `Recorded verdict: ${["prices agree", "too few fresh sources", "sources disagree"][Number(v.verdict)]}, ${Number(v.spread_bps ?? 0).toLocaleString()} bps apart.` : undefined };
+        const out = (v as { readings?: { status: number }[] } | undefined)?.readings?.filter((r) => Number(r.status) === 4).length ?? 0;
+        return { step: "verdict", sent, note: v ? `Recorded verdict: ${["prices agree", "too few fresh sources", "no majority agrees"][Number(v.verdict)]}${out ? `, ${out} source outvoted` : ""}; the sources used are ${Number(v.spread_bps ?? 0).toLocaleString()} bps apart.` : undefined };
       }),
       label: "Record verdict",
+    },
+    {
+      key: "honest", title: "Borrow 20 tUSDC from the Crosschecked pool, during the attack", done: !!logs.honest, needsMove: true,
+      text: "An honest borrow that your $59 of collateral supports. It goes through while the feed is still moved: the pool never paused.",
+      act: () => run("honest", async () => ({ step: "honest", sent: await invoke(address!, sign, C.demoPoolCrosschecked, "submit", borrowArgs(address!, 20n * U)) })),
+      label: "Borrow 20",
     },
     {
       key: "single", title: "Borrow 3,000 tUSDC from the single-source pool", done: !!logs.single, needsMove: true, danger: true,
@@ -172,7 +179,7 @@ export default function Attack() {
           {error && <div className="pad" style={{ paddingBottom: 0 }}><div className="note no small">{error}</div></div>}
           {moved && (
             <div className="pad" style={{ paddingBottom: 0 }}>
-              <div className="note warn small">Price is moved for another <b className="mono">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b>. Do steps 6–8 now.</div>
+              <div className="note warn small">Price is moved for another <b className="mono">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b>. Do steps 6–9 now.</div>
             </div>
           )}
           <div className="steps">

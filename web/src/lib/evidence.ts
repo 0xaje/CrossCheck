@@ -6,28 +6,36 @@ export type EvGroup = { title: string; note: string; items: Ev[] };
 export const EVIDENCE: EvGroup[] = [
   {
     title: "Crosscheck's live verdicts, recorded on-chain",
-    note: "Anyone can call refresh; its return value records the verdict and every source's price. 14 Dec 2026, 23:42 UTC.",
+    note: "Anyone can call refresh; its return value records the verdict and every source's price. Crosscheck v3, 15 Dec 2026, 10:09 UTC.",
     items: [
-      { hash: "6809f209024997727eb66a62a8f1e845350265fac769f926783df1fc88cc3ded", what: "BTC: prices agree (13 bps): Reflector, RedStone, Chainlink", expect: "success" },
-      { hash: "0b40a3f79b1812296ef403d3bea95a2d69e208a152b7a3224d345fea61aa807d", what: "ETH: prices agree (15 bps)", expect: "success" },
-      { hash: "ae6a0fb72272919f852b591eeab581e576f0083ba9831ce086c6ebb299189e69", what: "tBTC: prices agree (13 bps)", expect: "success" },
-      { hash: "0ba5b45efec1bc0aa889971d67c736a62b3adc294db1716f763ce0a04b6517f2", what: "tUSDC: prices agree (0 bps)", expect: "success" },
+      { hash: "b23d9625f248a57559079cc2ee220b1dc0efb1cdc82204565b085f36945b121f", what: "BTC: prices agree (10 bps): Reflector, RedStone, Chainlink", expect: "success" },
+      { hash: "524d1d27bb68b3a325f90fefb625c91a4edb07c308bdb9011ea79c0aa4994c76", what: "ETH: prices agree (27 bps)", expect: "success" },
+      { hash: "c5b9e40f259e6e44bacecd2d445ee82d9901d6145878aebc2d8855ee966eaab4", what: "tBTC: prices agree (10 bps)", expect: "success" },
+      { hash: "01a55c99a9ed83d32cb419ba6ae6b92a4c39f7e82451c4d4be7e5d2203593ed7", what: "tUSDC: prices agree (0 bps)", expect: "success" },
     ],
   },
   {
     title: "The attack, replayed on testnet",
-    note: "Runs on 14 Dec 2026 with the demo pools. The demo price was moved 100×; the single-source pool lent, the Crosschecked pool refused the same borrow, and the refusal is on the ledger.",
+    note: "15 Dec 2026, from a new wallet, against the v3 demo. The demo feed was moved 100×. Crosscheck outvoted it with Reflector and RedStone, so the Crosschecked pool kept the honest price: it refused the 3,000 borrow and kept lending honestly. The single-source pool lent.",
     items: [
-      { hash: "980c155f94360d4ee0cd27fa1ccee5c522fa2524f45d1c71417d47856101d892", what: "Demo price of tXLM moved 100× ($0.1179 → $11.79)", expect: "success" },
-      { hash: "95c962bac3163068bb989173940b22d6bc44f83c8096bf83b5627ee374b91278", what: "Single-source pool lent 3,000 tUSDC against ~$59 of collateral", expect: "success" },
-      { hash: "880f2dae03767f04468773b03b5eb997be10e509494f40db785e4a1ccf379ca9", what: "Crosscheck's verdict during the move: disagreement, 9,801 bps", expect: "success" },
-      { hash: "e09db9df10ad8c5be9fdab1457875b547b28af7afd96c9b4a3cfcc2c2c0cbb36", what: "Crosschecked pool refused the same 3,000 tUSDC borrow: no price, no loan", expect: "failed" },
-      { hash: "40f52250ee709443156d2178379a3eefa0599358e82e120b4643edc79c29da66", what: "After reset: an honest 20 tUSDC borrow from the Crosschecked pool is lent", expect: "success" },
+      { hash: "6a1d11230b0deb043058b3bfd733b3962f1a1eff6130c89036167415fefe64d1", what: "Demo price of tXLM moved 100× ($0.1182 → $11.82)", expect: "success" },
+      { hash: "6649527bee42f7473fc9d523f1307b4d9780ab01d4a69551e3b5fbbd0002905e", what: "Crosscheck's verdict during the move: the demo feed is an outlier; Reflector and RedStone agree at $0.1182", expect: "success" },
+      { hash: "30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502", what: "Crosschecked pool refused the 3,000 tUSDC borrow: at the honest price, ~$59 of collateral can't support it (Blend error #1205)", expect: "failed" },
+      { hash: "a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87", what: "During the attack, an honest 20 tUSDC borrow from the Crosschecked pool is lent: no pause", expect: "success" },
+      { hash: "47f2317f5c594a26e2ab8939fd90e03ee447d1986991b5f2f92f4f07c21dc542", what: "Single-source pool lent 3,000 tUSDC against ~$59 of collateral", expect: "success" },
+    ],
+  },
+  {
+    title: "Two sources that disagree: no price at all",
+    note: "14 Dec 2026, Crosscheck v2's demo, where tXLM had two sources. With one against one there is no majority, so Crosscheck gave no price and the pool stopped. v3 behaves the same with two sources.",
+    items: [
+      { hash: "880f2dae03767f04468773b03b5eb997be10e509494f40db785e4a1ccf379ca9", what: "Verdict during the move: disagreement, 9,801 bps", expect: "success" },
+      { hash: "e09db9df10ad8c5be9fdab1457875b547b28af7afd96c9b4a3cfcc2c2c0cbb36", what: "Crosschecked pool refused the 3,000 tUSDC borrow: no price, no loan", expect: "failed" },
     ],
   },
   {
     title: "Safety rules, enforced on the ledger",
-    note: "Feed changes wait one hour in public. Anyone can finish a change once it unlocks.",
+    note: "Recorded on Crosscheck v2, whose timelock code v3 keeps unchanged. Feed changes wait one hour in public; anyone can finish a change once it unlocks.",
     items: [
       { hash: "39a17a8f0067b3f34b4597550c992bfa3fcdc3ef91051be409f82f88a0e1f48f", what: "Admin queues a source change for BTC (unlocks after 3,600 s)", expect: "success" },
       { hash: "c8b8d6d28fcbbd127c88136644951fea6593d27b5fed06ff6fe10e07e9fc4cbe", what: "Applying a change early is refused: error #6 StillLocked", expect: "failed" },
@@ -36,11 +44,22 @@ export const EVIDENCE: EvGroup[] = [
     ],
   },
   {
-    title: "A real Blend pool priced by Crosscheck",
-    note: "Blend v2's own release contracts, unmodified. Crosscheck is the pool's price source.",
+    title: "A protected pool, launched from the website",
+    note: "15 Dec 2026, 10:46–10:47 UTC. A fresh account ran the Launch a protected pool page: its own Crosscheck (same code as v3), then a Blend v2 pool priced by it, opened and active.",
     items: [
-      { hash: "c6345445dc66ed41fff8eb69a917ec44b3b4d25c6cee9faddb1b15a15f416970", what: "Pool \"Crosschecked\" created with Crosscheck as its oracle", expect: "success" },
-      { hash: "14d256b8991872f5eba1d2679a36263a4428502449cba29b4a18948b994eb84d", what: "Borrower: 1 tBTC collateral → 10,000 tUSDC, priced through three sources", expect: "success" },
+      { hash: "dabb01a82a5b995fc59da2e35cf0918002223054ad78c41d79c991798242b952", what: "Deployed its own Crosscheck from the installed v3 code", expect: "success" },
+      { hash: "d3dc10b5296f6d484a99cc7d9d3273d1835cfca302a0b5e4d4e0580f03dfae95", what: "Blend's pool factory created a pool whose oracle is that Crosscheck", expect: "success" },
+      { hash: "3cbaf37361d582485e37c0b0a6ae2b906046c9c0b60510cc8057d078c08887a9", what: "tBTC listed as a reserve (tUSDC the same way)", expect: "success" },
+      { hash: "76753fb5980f70a8f6c57fa7a1922e5e4f207bac6db9865eed27c8bbedc346c9", what: "50,000 LP tokens deposited as the pool's backstop", expect: "success" },
+      { hash: "126b2e78550890a3807ed6114625560ab059f2a386ac7ff7cb9e53a5823e1ce8", what: "Blend set the pool to active", expect: "success" },
+    ],
+  },
+  {
+    title: "A real Blend pool priced by Crosscheck",
+    note: "Blend v2's own release contracts, unmodified. Crosscheck v3 is the pool's price source.",
+    items: [
+      { hash: "11c9e86f4eb2ff2cabf5859e70a06dd910ca8c6e656bcc4cacfe8b63fcba8ab6", what: "Pool \"Crosschecked\" created with Crosscheck v3 as its oracle", expect: "success" },
+      { hash: "46699eb4bde686dfb385e85fb705add2a8efc59f6f9918c7ca76ad29d30deeda", what: "Borrower: 1 tBTC collateral → 10,000 tUSDC, priced through three sources", expect: "success" },
       { hash: "9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19", what: "Registered as unverified/crosscheck in the Stellar Registry", expect: "success" },
     ],
   },

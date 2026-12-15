@@ -204,19 +204,139 @@ fn rejects_when_one_source_is_manipulated_100x() {
 }
 
 #[test]
-fn three_sources_outvote_one_bad_source_is_still_rejected() {
-    // With 3 sources, a single 100x outlier does not move the median, but
-    // Crosscheck still refuses rather than silently dropping the outlier.
+fn three_sources_outvote_one_bad_source() {
+    // A single 100x source among three is outvoted: the two that agree set
+    // the price, the bad one is reported as an outlier, and the pool keeps
+    // working (liquidations included) instead of pausing.
     let s = setup();
     three_sources(&s, 0);
+    s.a.set(&s.xlm, &10_673_000_000_000_000, &NOW); // 106.73 @14dp
+    s.b.set(&s.xlm, &106_000_000, &(NOW - 600)); // 1.06 @8dp
+    s.c.set(&s.xlm, &10_610_000, &NOW); // 1.061 @7dp
+    let c = s.cc.check(&s.xlm);
+    assert_eq!(c.verdict, Verdict::Ok);
+    assert_eq!(c.median, 10_605_000); // midpoint of 1.06 and 1.061
+    assert!(c.spread_bps <= 200);
+    assert_eq!(c.timestamp, NOW - 600); // oldest of the sources used
+    assert_eq!(c.readings.get(0).unwrap().status, SourceStatus::Outlier);
+    assert_eq!(c.readings.get(1).unwrap().status, SourceStatus::Ok);
+    assert_eq!(c.readings.get(2).unwrap().status, SourceStatus::Ok);
+    assert_eq!(s.cc.lastprice(&s.xlm).unwrap().price, 10_605_000);
+}
+
+#[test]
+fn an_outlier_does_not_count_towards_the_minimum() {
+    // Every source required: one bad source means no price.
+    let s = setup();
+    set_feed(
+        &s,
+        &s.xlm,
+        cfg(
+            vec![
+                &s.env,
+                src(&s.a.address, &s.xlm, 900),
+                src(&s.b.address, &s.xlm, 900),
+                src(&s.c.address, &s.xlm, 900),
+            ],
+            3,
+            200,
+            0,
+        ),
+    );
     s.a.set(&s.xlm, &10_673_000_000_000_000, &NOW);
     s.b.set(&s.xlm, &106_000_000, &NOW);
     s.c.set(&s.xlm, &10_600_000, &NOW);
     let c = s.cc.check(&s.xlm);
-    assert_eq!(c.median, 10_600_000);
     assert_eq!(c.verdict, Verdict::Disagreement);
     assert_eq!(c.readings.get(0).unwrap().status, SourceStatus::Outlier);
     assert_eq!(s.cc.lastprice(&s.xlm), None);
+}
+
+#[test]
+fn one_against_one_is_refused() {
+    // Three sources, one stale: the two fresh ones disagree and neither is a
+    // majority, so there is no price.
+    let s = setup();
+    three_sources(&s, 0);
+    s.a.set(&s.xlm, &10_673_000_000_000_000, &NOW);
+    s.b.set(&s.xlm, &106_000_000, &NOW);
+    s.c.set(&s.xlm, &10_600_000, &(NOW - 5_000)); // stale (heartbeat 900)
+    let c = s.cc.check(&s.xlm);
+    assert_eq!(c.readings.get(2).unwrap().status, SourceStatus::Stale);
+    assert_eq!(c.verdict, Verdict::Disagreement);
+    assert_eq!(s.cc.lastprice(&s.xlm), None);
+}
+
+#[test]
+fn an_even_split_is_refused() {
+    // Four sources, two at 1.00 and two at 2.00: no strict majority.
+    let s = setup();
+    let d = s.env.register(MockOracle, (7u32,));
+    let d = MockOracleClient::new(&s.env, &d);
+    set_feed(
+        &s,
+        &s.xlm,
+        cfg(
+            vec![
+                &s.env,
+                src(&s.a.address, &s.xlm, 900),
+                src(&s.b.address, &s.xlm, 900),
+                src(&s.c.address, &s.xlm, 900),
+                src(&d.address, &s.xlm, 900),
+            ],
+            2,
+            200,
+            0,
+        ),
+    );
+    s.a.set(&s.xlm, &100_000_000_000_000, &NOW); // 1.00 @14dp
+    s.b.set(&s.xlm, &100_000_000, &NOW); // 1.00 @8dp
+    s.c.set(&s.xlm, &20_000_000, &NOW); // 2.00 @7dp
+    d.set(&s.xlm, &20_000_000, &NOW);
+    assert_eq!(s.cc.check(&s.xlm).verdict, Verdict::Disagreement);
+    assert_eq!(s.cc.lastprice(&s.xlm), None);
+}
+
+#[test]
+fn two_bad_sources_among_five_are_outvoted_three_bad_are_not() {
+    let s = setup();
+    let extra: std::vec::Vec<MockOracleClient> = (0..2)
+        .map(|_| MockOracleClient::new(&s.env, &s.env.register(MockOracle, (7u32,))))
+        .collect();
+    set_feed(
+        &s,
+        &s.xlm,
+        cfg(
+            vec![
+                &s.env,
+                src(&s.a.address, &s.xlm, 900),
+                src(&s.b.address, &s.xlm, 900),
+                src(&s.c.address, &s.xlm, 900),
+                src(&extra[0].address, &s.xlm, 900),
+                src(&extra[1].address, &s.xlm, 900),
+            ],
+            3,
+            200,
+            0,
+        ),
+    );
+    // Honest: 1.00, 1.00, 1.01. Bad: 50.00 and 0.02.
+    s.a.set(&s.xlm, &5_000_000_000_000_000, &NOW);
+    s.b.set(&s.xlm, &100_000_000, &NOW);
+    s.c.set(&s.xlm, &10_000_000, &NOW);
+    extra[0].set(&s.xlm, &10_100_000, &NOW);
+    extra[1].set(&s.xlm, &200_000, &NOW);
+    let c = s.cc.check(&s.xlm);
+    assert_eq!(c.verdict, Verdict::Ok);
+    assert_eq!(c.median, 10_000_000);
+    assert_eq!(c.readings.get(0).unwrap().status, SourceStatus::Outlier);
+    assert_eq!(c.readings.get(4).unwrap().status, SourceStatus::Outlier);
+    // Now three of five are bad and agree with each other. A majority sets
+    // the price: Crosscheck protects against a minority, not a majority.
+    s.b.set(&s.xlm, &5_000_000_000, &NOW); // 50.00 @8dp
+    extra[1].set(&s.xlm, &500_000_000, &NOW); // 50.00 @7dp
+    let c = s.cc.check(&s.xlm);
+    assert_eq!(c.median, 500_000_000);
 }
 
 #[test]

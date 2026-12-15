@@ -37,20 +37,25 @@ if [ -z "${REDSTONE_ADAPTER:-}" ]; then
   setenv REDSTONE_ADAPTER "$REDSTONE_ADAPTER"
 fi
 
+if [ -z "${CHAINLINK_ADAPTER:-}" ]; then
 log "Chainlink adapter"
 CHAINLINK_ADAPTER=$(stellar contract deploy --wasm "$W/chainlink_adapter.wasm" --source "$ADMIN" --network "$NET" --alias chainlink-adapter -- \
   --proxy "$CHAINLINK_PROXY" \
   --feeds '{"{\"Other\":\"BTC\"}":"01a0b4d920000332000000000000000000000000000000000000000000000000","{\"Other\":\"ETH\"}":"01d585327c000332000000000000000000000000000000000000000000000000","{\"Other\":\"USDC\"}":"01a80ff216000332000000000000000000000000000000000000000000000000"}' \
   --decimals 8)
 setenv CHAINLINK_ADAPTER "$CHAINLINK_ADAPTER"; setenv CHAINLINK_PROXY "$CHAINLINK_PROXY"
+fi
 
 log "Crosscheck: 3 sources per asset, 2 must be fresh, 2% band, ${TIMELOCK}s timelock"
 # Heartbeats match each source's observed update rhythm on testnet:
-# Reflector ~5 min (limit 15 min), RedStone up to several hours (24 h),
-# Chainlink USDC every 24 h, BTC/ETH up to ~2 h (25 h).
+# Reflector ~5 min (limit 15 min); RedStone up to several hours and Chainlink
+# (USDC every 24 h) both limited to 24 h, because a Blend pool refuses any
+# price older than 24 h and Crosscheck reports the oldest timestamp it used
+# (test_blend::blend_refuses_prices_older_than_24_hours). When Chainlink's
+# USDC price passes 24 h just before its update, the other two still agree.
 FEEDS=$(node -e '
 const [refl,rs,cl,tbtc,tusdc]=process.argv.slice(1);
-const srcs=s=>[{oracle:refl,asset:{Other:s},heartbeat:900},{oracle:rs,asset:{Other:s},heartbeat:86400},{oracle:cl,asset:{Other:s},heartbeat:90000}];
+const srcs=s=>[{oracle:refl,asset:{Other:s},heartbeat:900},{oracle:rs,asset:{Other:s},heartbeat:86400},{oracle:cl,asset:{Other:s},heartbeat:86400}];
 const f=(asset,s)=>({asset,config:{sources:srcs(s),min_sources:2,max_dev_bps:200,hold_secs:0}});
 console.log(JSON.stringify([f({Other:"BTC"},"BTC"),f({Other:"ETH"},"ETH"),f({Stellar:tbtc},"BTC"),f({Stellar:tusdc},"USDC")]));
 ' "$REFLECTOR_CEX" "$REDSTONE_ADAPTER" "$CHAINLINK_ADAPTER" "$TBTC" "$TUSDC")
@@ -67,6 +72,9 @@ for a in "$TUSDC" "$TBTC"; do
   inv "$POOL" queue_set_reserve --asset "$a" --metadata "$RC" >/dev/null
   inv "$POOL" set_reserve --asset "$a" >/dev/null
 done
+log "Backstop LP tokens (test tokens joined into the Comet BLND:USDC pool)"
+inv "$COMET" join_pool --pool_amount_out 500000000000 \
+  --max_amounts_in '["10000000000000","250000000000"]' --user "$G" >/dev/null
 inv "$BACKSTOP" deposit --from "$G" --pool_address "$POOL" --amount 500000000000 >/dev/null
 inv "$POOL" set_status --pool_status 3 >/dev/null
 echo "pool=$POOL status=$(inv "$POOL" update_status) (1 = active)"

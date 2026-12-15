@@ -13,7 +13,7 @@ Instructions for any AI agent or developer working on Crosscheck. Read this and 
 ## Commands
 
 ```bash
-cargo test                         # all contract tests (48, incl. property tests)
+cargo test                         # all contract tests (55, incl. property and real-Blend tests)
 stellar contract build             # build WASM (wasm32v1-none)
 bash scripts/deploy-blend-testnet.sh       # step 1: Blend infrastructure + test tokens (see header)
 bash scripts/deploy-crosscheck-testnet.sh  # step 2: adapters, Crosscheck, pool, one borrow
@@ -35,7 +35,12 @@ contracts/crosscheck/        the price check (lib.rs), unit tests (test.rs), pro
 contracts/redstone-adapter/  SEP-40 view over RedStone's testnet feeds
 contracts/chainlink-adapter/ SEP-40 view over Chainlink's Stellar Data Feeds proxy
 contracts/demo-oracle/       DEMO ONLY: price feed visitors can move for a few minutes (Try the attack)
-contracts/faucet/            DEMO ONLY: test-token faucet, no admin
+contracts/faucet/            DEMO ONLY: test-token faucet, no admin (also the backstop-token faucet for Launch a pool)
+contracts/crosscheck/fuzz/   cargo-fuzz target with the verdict's invariants (own workspace; nightly, Linux)
+packages/crosscheck-client/  TypeScript client generated from the deployed contract; regenerate, don't hand-edit src/
+llms.txt, skill.md           for AI agents; copied into the website at build time (web/scripts/copy-agent-docs.mjs)
+.github/workflows/ci.yml     tests, reproducible-build hash check, fuzzing, website build
+deployments/wasm-hashes.txt  sha256 of each deployed WASM; must still match after any change that should not touch code
 scripts/                     reproducible testnet deployment; scripts/evidence/ records refusals as failed txs
 web/                         website (Vite + React + TypeScript, Stellar Wallets Kit, @stellar/stellar-sdk);
                              addresses in web/src/lib/config.ts must match deployments/testnet.env

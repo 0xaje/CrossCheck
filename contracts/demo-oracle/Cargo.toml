@@ -3,6 +3,7 @@ name = "demo-oracle"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "MIT"
 description = "DEMO ONLY (testnet): a SEP-40 price feed anyone can move for a few minutes, for the Try the attack demo."
 
 [lib]

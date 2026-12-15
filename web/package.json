@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-agent-docs.mjs",
+    "prebuild": "node scripts/copy-agent-docs.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
@@ -14,6 +16,7 @@
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@stellar/stellar-sdk": "17.5.0",
+    "buffer": "^6.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -23,5 +26,6 @@
     "@vitejs/plugin-react": "6.3.1",
     "typescript": "~5.9.3",
     "vite": "8.4.3"
-  }
+  },
+  "license": "MIT"
 }

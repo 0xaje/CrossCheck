@@ -1,18 +1,21 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import Home from "./pages/Home";
-import Attack from "./pages/Attack";
-import Evidence from "./pages/Evidence";
-import Integrate from "./pages/Integrate";
-import CheckPool from "./pages/CheckPool";
+// Other pages load on first visit, so the home page doesn't wait for the wallet kit and pool-checking code.
+const Attack = lazy(() => import("./pages/Attack"));
+const CheckPool = lazy(() => import("./pages/CheckPool"));
+const Launch = lazy(() => import("./pages/Launch"));
+const Evidence = lazy(() => import("./pages/Evidence"));
+const Integrate = lazy(() => import("./pages/Integrate"));
 import { C, REPO, explorerContract } from "./lib/config";
 import { useLedger } from "./lib/live";
 import { connect, short, useWallet } from "./lib/wallet";
 
-const ROUTES: Record<string, { title: string; el: () => React.JSX.Element }> = {
+const ROUTES: Record<string, { title: string; el: React.ComponentType }> = {
   "": { title: "Home", el: Home },
   attack: { title: "Try the attack", el: Attack },
   check: { title: "Check a pool", el: CheckPool },
+  launch: { title: "Launch a pool", el: Launch },
   evidence: { title: "Evidence", el: Evidence },
   integrate: { title: "Integrate", el: Integrate },
 };
@@ -94,7 +97,7 @@ export default function App() {
         </div>
       </header>
 
-      <main><Page /></main>
+      <main><Suspense fallback={<div className="wrap" style={{ padding: "120px 0", textAlign: "center" }}><span className="spin" /></div>}><Page /></Suspense></main>
 
       <footer className="foot">
         <div className="wrap">
@@ -108,6 +111,7 @@ export default function App() {
               <ul>
                 <li><a href="#/attack">Try the attack</a></li>
                 <li><a href="#/check">Check a pool</a></li>
+                <li><a href="#/launch">Launch a protected pool</a></li>
                 <li><a href="#/evidence">Evidence</a></li>
               </ul>
             </div>
