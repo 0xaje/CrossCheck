@@ -12,4 +12,7 @@ mkdirSync(new URL("../src/generated/", import.meta.url), { recursive: true });
 for (const f of ["llms.txt", "skill.md", "CHANGELOG.md"]) copyFileSync(root(f), new URL(`../src/generated/${f}`, import.meta.url));
 // The TypeScript client's example, as text (a .txt name keeps the site's type check from compiling it).
 copyFileSync(root("packages/crosscheck-client/examples/verdict.ts"), new URL("../src/generated/verdict.example.txt", import.meta.url));
-writeFileSync(new URL("../src/generated/facts.json", import.meta.url), JSON.stringify({ evidenceTransactions: archive.transactions.length }, null, 2) + "\n");
+// 4. The code hashes CI reproduces from this repository's source (deployments/wasm-hashes.txt, checked by the
+//    "Rebuild matches testnet" job). The verified-source badge compares them with the code on the ledger.
+const wasmHashes = Object.fromEntries(readFileSync(root("deployments/wasm-hashes.txt"), "utf8").trim().split(/\r?\n/).map((l) => l.trim().split(/\s+/)).map(([h, f]) => [f.replace(/\.wasm$/, ""), h]));
+writeFileSync(new URL("../src/generated/facts.json", import.meta.url), JSON.stringify({ evidenceTransactions: archive.transactions.length, wasmHashes }, null, 2) + "\n");

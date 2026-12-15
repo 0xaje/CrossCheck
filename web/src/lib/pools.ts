@@ -3,6 +3,7 @@
 // Nothing is signed or sent.
 import { Account, Address, Networks, Operation, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { C } from "./config";
+import { buildOf, onchainWasmHash } from "./verifiedSource";
 
 export type Net = "mainnet" | "testnet";
 const NETS: Record<Net, { passphrase: string; rpc: string[]; horizon: string | null; readSource: string }> = {
@@ -97,6 +98,8 @@ export type AssetRow = {
 };
 export type PoolReport = {
   net: Net; id: string; name: string; status: number; oracle: string; oracleKind: "crosscheck" | "aggregator" | "single";
+  /** The price contract's code hash on the ledger, and which of this repository's reproducible builds it is (if any). */
+  oracleCode: { hash: string | null; build: string | null };
   oracleDecimals: number; base: string; maxAge: number | null; assets: AssetRow[]; readAt: Date;
 };
 
@@ -164,7 +167,8 @@ export async function checkPool(net: Net, pool: string, onProgress?: (msg: strin
     tryRead<number>(net, oracle, "decimals"), tryRead<[string, string]>(net, oracle, "base"), tryRead<bigint>(net, oracle, "max_age"),
     tryRead<{ address: string; index: number }[]>(net, oracle, "oracles"), tryRead<Map<unknown, { oracle_index: number }> | Record<string, { oracle_index: number }>>(net, oracle, "asset_configs"),
   ]);
-  const isCrosscheck = oracle === C.crosscheck || oracle === C.demoCrosscheck || !!(await tryRead(net, oracle, "delay"));
+  const oracleHash = await onchainWasmHash(NETS[net].rpc[0], oracle);
+  const isCrosscheck = buildOf(oracleHash) === "crosscheck" || oracle === C.crosscheck || oracle === C.demoCrosscheck || !!(await tryRead(net, oracle, "delay"));
   const kind: PoolReport["oracleKind"] = isCrosscheck ? "crosscheck" : oracles ? "aggregator" : "single";
   const cfgFor = (a: string) => {
     if (!assetCfgs) return undefined;
@@ -228,7 +232,7 @@ export async function checkPool(net: Net, pool: string, onProgress?: (msg: strin
     };
   }));
   return {
-    net, id: pool, name, status: cfg.status, oracle, oracleKind: kind, oracleDecimals: oDec ?? 0,
+    net, id: pool, name, status: cfg.status, oracle, oracleKind: kind, oracleCode: { hash: oracleHash, build: buildOf(oracleHash) }, oracleDecimals: oDec ?? 0,
     base: base ? (base[0] === "Other" ? String(base[1]) : base[1] === "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" ? "USDC" : String(base[1]).slice(0, 6)) : "?",
     maxAge: maxAge !== undefined ? Number(maxAge) : null, assets, readAt: new Date(),
   };

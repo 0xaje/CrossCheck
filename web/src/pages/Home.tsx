@@ -2,6 +2,7 @@
 import Ticket, { Receipt, Stamp } from "../components/Ticket";
 import { C, CONTRACT_TESTS, REPO, explorerTx } from "../lib/config";
 import facts from "../generated/facts.json";
+import { SourceBadge } from "../components/VerifiedSource";
 import { EVIDENCE } from "../lib/evidence";
 import { useLedger } from "../lib/live";
 
@@ -79,6 +80,7 @@ export default function Home() {
           <div><div className="l">contract tests passing</div><div className="v">{CONTRACT_TESTS}</div></div>
         </div>
         <p className="stats-note">Ledger read live from Stellar RPC. Transactions listed in <a href={`${REPO}/blob/main/docs/EVIDENCE.md`} target="_blank" rel="noreferrer">docs/EVIDENCE.md</a> and archived with their signatures; tests run with <code>cargo test</code>, including attacks on Blend v2's own release contracts.</p>
+        <div style={{ marginTop: 14 }}><SourceBadge /></div>
       </div>
 
       {/* ---------- why ---------- */}

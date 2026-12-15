@@ -3,6 +3,7 @@
 // copied in at build time (web/scripts/copy-agent-docs.mjs). The Rust example was compiled against soroban-sdk 30.0.0.
 import { useEffect, useState } from "react";
 import CodeWindow from "../components/CodeWindow";
+import { VerifiedSourcePanel } from "../components/VerifiedSource";
 import { C, CONTRACT_TESTS, REPO, explorerContract } from "../lib/config";
 import llms from "../generated/llms.txt?raw";
 import skill from "../generated/skill.md?raw";
@@ -16,6 +17,7 @@ const SECTIONS = [
   ["typescript", "TypeScript client"],
   ["agents", "AI agents"],
   ["security", "Security and limits"],
+  ["verified", "Verified source"],
   ["changelog", "Changelog"],
 ] as const;
 
@@ -217,6 +219,13 @@ function useActiveSection() {
 
 export default function Developers() {
   const active = useActiveSection();
+  // #/developers/<section> opens at that section (used by the verified-source badges).
+  useEffect(() => {
+    const sub = window.location.hash.split("/")[2];
+    if (!sub || !SECTIONS.some(([id]) => id === sub)) return;
+    const t = window.setTimeout(() => document.getElementById(sub)?.scrollIntoView({ block: "start" }), 50);
+    return () => clearTimeout(t);
+  }, []);
   const go = (id: string) => {
     const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -317,6 +326,10 @@ export default function Developers() {
             </div>
             <CodeWindow label="Create a Blend pool priced by Crosscheck" files={[{ name: "deploy-pool.sh", lang: "bash", code: blendDeploy }]} />
             <p className="faint small">The pool's oracle can't be changed after creation. Feeds inside your Crosscheck can, through its timelock.</p>
+            <p className="faint small">
+              Blend v2.1 works the same way: its pool, pool factory and backstop run the same code as v2 (hashes read from mainnet on 15 Dec 2026),
+              which is the code Crosscheck's tests run.
+            </p>
           </Section>
 
           <Section id="typescript" title="TypeScript client" kicker="4">
@@ -392,7 +405,15 @@ export default function Developers() {
             </div>
           </Section>
 
-          <Section id="changelog" title="Changelog" kicker="7">
+          <Section id="verified" title="Verified source" kicker="7">
+            <p>
+              Is the code running on the ledger really the code in this repository? Each contract's code hash is read from the ledger below and
+              compared with the hash of a reproducible build of the repository.
+            </p>
+            <VerifiedSourcePanel />
+          </Section>
+
+          <Section id="changelog" title="Changelog" kicker="8">
             <CodeWindow label="Changelog" maxHeight={520} files={[{ name: "CHANGELOG.md", lang: "md", code: changelog, download: true }]} />
           </Section>
         </div>

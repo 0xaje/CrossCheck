@@ -4,11 +4,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { ContractError, addr, assetKey, assetName, isContract, latestLedger, read, tryRead, type Net } from "./stellar.js";
+import { ContractError, addr, assetKey, assetName, isContract, latestLedger, read, tryRead, wasmHash, type Net } from "./stellar.js";
 
 // Crosscheck v3 on testnet (deployments/testnet.env). Override with CROSSCHECK_ID, or pass `crosscheck` to a tool.
 const DEFAULT_CROSSCHECK = process.env.CROSSCHECK_ID ?? "CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2";
 const DECIMALS = 7;
+// Code hash of Crosscheck v3, reproduced from source in CI (deployments/wasm-hashes.txt, crosscheck.wasm).
+const CROSSCHECK_WASM = "c12ed0809ad95ada80cf1c14202fd7af2eb0cf22391f91944d6a12828afecc47";
 
 // Codes from contracts/crosscheck/src/lib.rs (enums Verdict and SourceStatus).
 const VERDICT: Record<number, string> = { 0: "prices agree", 1: "too few fresh sources", 2: "no majority agrees" };
@@ -142,7 +144,7 @@ server.registerTool("explain_verdict", {
 
 server.registerTool("check_pool", {
   title: "Check a Blend pool",
-  description: "Reads any Blend v2 lending pool (mainnet read-only, or testnet): its status, its oracle, and for each asset the collateral factor and the price its oracle gives right now. Says whether the oracle is a Crosscheck and, if so, each asset's verdict.",
+  description: "Reads any Blend v2 lending pool (mainnet read-only, or testnet): its status, its oracle, and for each asset the collateral factor and the price its oracle gives right now. Says whether the oracle is a Crosscheck, whether its on-chain code is the published, reproducible Crosscheck build (verified source), and each asset's verdict.",
   inputSchema: {
     pool: z.string().regex(/^C[A-Z2-7]{55}$/).describe("The pool's contract address (C…)."),
     network: z.enum(["testnet", "mainnet"]).default("testnet").describe("testnet (default) or mainnet. Mainnet is read only."),
@@ -157,7 +159,9 @@ server.registerTool("check_pool", {
     const oracle = cfg.oracle;
     const oDec = (await tryRead<number>(net, oracle, "decimals")) ?? DECIMALS;
     // Crosscheck answers `check` and `delay`; a single SEP-40 oracle doesn't.
-    const isCrosscheck = (await tryRead(net, oracle, "delay")) !== undefined;
+    const code = await wasmHash(net, oracle);
+    const verified = code === CROSSCHECK_WASM;
+    const isCrosscheck = verified || (await tryRead(net, oracle, "delay")) !== undefined;
     const assets = await Promise.all(list.map(async (a) => {
       const [reserve, symbol] = await Promise.all([read<any>(net, pool, "get_reserve", [addr(a)]), tryRead<string>(net, a, "symbol")]);
       const p = await tryRead<{ price: bigint; timestamp: bigint } | undefined>(net, oracle, "lastprice", [assetKey(a)]);
@@ -175,12 +179,12 @@ server.registerTool("check_pool", {
     const text = [
       `${poolName} (${net}): ${POOL_STATUS[cfg.status] ?? `status ${cfg.status}`}.`,
       isCrosscheck
-        ? `Its oracle ${oracle} is a Crosscheck: each price needs a majority of fresh sources that agree.`
+        ? `Its oracle ${oracle} is a Crosscheck: each price needs a majority of fresh sources that agree. ${verified ? "Verified source: its code on the ledger is the published Crosscheck build, byte for byte." : "Its code is not the current published Crosscheck build (for example an earlier version)."}`
         : `Its oracle ${oracle} is not a Crosscheck: the pool trusts whatever that one contract reports.`,
       ...assets.map((x) => `- ${x.symbol ?? x.asset}: ${x.oracle_price_usd === null ? "no price right now" : `$${x.oracle_price_usd.toLocaleString("en-US", { maximumFractionDigits: 7 })}`}, collateral factor ${x.collateral_factor_pct}%${x.verdict ? `, verdict: ${x.verdict}` : ""}`),
       noPrice.length ? `Borrowing against ${noPrice.join(", ")} is blocked while there is no price.` : "",
     ].filter(Boolean).join("\n");
-    return reply(text, { pool, network: net, name: poolName, status: cfg.status, oracle, oracle_is_crosscheck: isCrosscheck, assets });
+    return reply(text, { pool, network: net, name: poolName, status: cfg.status, oracle, oracle_is_crosscheck: isCrosscheck, oracle_code_hash: code, oracle_code_verified: verified, assets });
   } catch (e) {
     return fail(`Could not read pool ${pool} on ${net}: ${(e as Error).message}. Is it a Blend v2 pool on that network?`);
   }

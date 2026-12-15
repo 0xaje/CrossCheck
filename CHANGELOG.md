@@ -5,6 +5,9 @@ What changed, newest first. Contract versions are separate deployments on Stella
 ## Website and developer kit
 
 ### 15 Dec 2026
+- **Verified source:** the website reads each deployed contract's code hash from the ledger and compares it with the reproducible build of this repository: a badge on Home, a full table on Developers, and a line on *Check a pool* for any pool priced by Crosscheck. The MCP server's `check_pool` reports the same.
+- **Blend v2.1:** checked on mainnet; its pool, pool factory and backstop run the same code as v2, the code our tests use. Compatible, nothing to change.
+- **README:** a *Fastest way to judge* table at the top, and run steps for the MCP server.
 - **Test report:** [`docs/TESTING.md`](docs/TESTING.md), a full run of every check (contracts, rule port, evidence, MCP server, client, secret scan, live website, keyboard and layout), with what was not tested.
 - **Keyboard:** a *Skip to content* link; after each page change, focus moves to the new page's heading; text inputs and selects show a focus ring again. Checked on all six pages: every control has a name, one heading per page, no positive tab order.
 - **Secret scan in CI:** gitleaks 8.30.1 (official release, checksum verified) scans every commit with its default rules plus a rule for Stellar secret seeds (`.gitleaks.toml`).

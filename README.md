@@ -8,6 +8,19 @@ Lending pools need a price for every asset they lend against. Most Stellar pools
 
 **Live website:** [crosscheck-five-flame.vercel.app](https://crosscheck-five-flame.vercel.app) (reads Stellar testnet live; connect any Stellar wallet set to Testnet to try the attack or launch a pool).
 
+## Fastest way to judge
+
+| Time | Do this | What you see |
+|---|---|---|
+| 1 min | Open **[crosscheck-five-flame.vercel.app](https://crosscheck-five-flame.vercel.app)** | Live verdicts from three sources; the *Verified source* badge (the code on the ledger = this repository's build) |
+| 2 min | [Evidence](https://crosscheck-five-flame.vercel.app/#/evidence) page | Every claim's transaction checked against the ledger in your browser |
+| 3 min | [Try the attack](https://crosscheck-five-flame.vercel.app/#/attack) with any wallet set to Testnet | Move a price 100×: the single-source pool lends, the Crosschecked pool refuses |
+| 2 min | One command, no key needed: `cd scripts/evidence && npm ci && node verify.mjs` | All 145 cited transactions verified offline: hash, signatures, result |
+| 10+ min (first build) | `cargo test` | 55 tests, including the attack on Blend v2's own release contracts |
+| 2 min | `cd packages/crosscheck-mcp && npm install && npm test` | The MCP server's tools called live through the official MCP client |
+
+Everything is on Stellar **testnet**; contract IDs are under [Testnet deployment](#testnet-deployment), and what was and wasn't tested is in [`docs/TESTING.md`](docs/TESTING.md). Full steps: [How to run](#how-to-run).
+
 **Who it's for:**
 - **People launching a lending pool.** Use Crosscheck as the pool's price source, or launch a protected Blend pool with your own Crosscheck from the website.
 - **People depositing in a pool.** *Check a pool* shows whether a pool's prices are crosschecked or rely on one source.
@@ -65,6 +78,8 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 | Developer kit | [`packages/crosscheck-client`](packages/crosscheck-client): a typed client generated from the deployed contract, with a runnable example; [`packages/crosscheck-mcp`](packages/crosscheck-mcp): a read-only MCP server (price, explain a verdict, check any Blend pool) that holds no keys; [`llms.txt`](llms.txt) and [`skill.md`](skill.md) for AI agents |
 | Reproducible builds and CI | `stellar contract build` reproduces the deployed code byte for byte ([`deployments/wasm-hashes.txt`](deployments/wasm-hashes.txt)); [CI](.github/workflows/ci.yml) runs every test, rebuilds and compares the hashes on Linux, fuzzes for 5 minutes, builds the website and verifies the evidence archive |
 | Stellar Registry | `unverified/crosscheck` on testnet, pointing at v3 |
+| Verified source | Every deployed contract's code hash, read live from the ledger, equals a reproducible build of this repository: shown as a badge on the website, on *Check a pool* for any pool priced by Crosscheck, and by the MCP server's `check_pool` |
+| Blend v2.1 | Compatible, nothing to change: v2.1's pool, pool factory and backstop run the same code as v2 (hashes read from mainnet on 15 Dec: pool `a41fc53d…`, factory `31328050…`, backstop `c1f4502a…`), the exact code our tests run; only the Comet LP behind the backstop is new |
 
 **What's not real money:**
 - **In tests**, price sources are settable mock oracles.
@@ -116,6 +131,12 @@ stellar contract invoke --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K
 
 ```bash
 cd scripts/evidence && npm ci && node verify.mjs   # every archived transaction verified (145 on 15 Dec)
+```
+
+**MCP server** (Node 22.18+): read-only tools for AI agents; `npm test` calls every tool live through the official MCP client.
+
+```bash
+cd packages/crosscheck-mcp && npm install && npm test
 ```
 
 **TypeScript** (Node 22.18+):

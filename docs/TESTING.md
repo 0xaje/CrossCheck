@@ -94,6 +94,31 @@ Checked in a browser on the deployed site, at commit `f09cf7a`:
 - **Structure, on all six pages:** every link, button and input has a name; one `h1` per page; no positive `tabindex`; `lang="en"`.
 - **Widths:** no sideways scrolling at 375 px (phone, light theme), 768 px (tablet) or 1280 px. Wide code and tables scroll inside their own panels.
 
+## Added later on 15 Dec
+
+**Blend v2.1 compatibility.** Blend's docs list a v2.1 deployment on mainnet. Its code hashes, read from the ledger:
+
+| v2.1 contract (mainnet) | Code hash | Our test fixtures |
+|---|---|---|
+| Pool factory `CACUXR…63AL`, and the pool code it deploys | factory `31328050…`, pool `a41fc53d…` | identical |
+| Backstop `CCS4AZ…OQMJ` | `c1f4502a…` | identical |
+| Comet v1.1 (BLND:USDC behind the backstop) | `d735c339…` | not used by the price path |
+
+The pool is the contract that asks the oracle for prices, and it is byte for byte the code our 55 tests run. Blend's testnet list (`blend-utils/testnet.contracts.json`) uses the same pool, factory and backstop hashes. Result: compatible, nothing to change.
+
+**Verified source.** Each deployed contract's code hash read from testnet, compared with `deployments/wasm-hashes.txt` (which CI reproduces from source):
+
+| Contract | On the ledger | Build |
+|---|---|---|
+| Crosscheck v3, Crosscheck (demo), the Crosscheck made by the Launch run | `c12ed080…` | `crosscheck.wasm` ✅ |
+| RedStone adapter | `3ceed21d…` | `redstone_adapter.wasm` ✅ |
+| Chainlink adapter | `5b5323b2…` | `chainlink_adapter.wasm` ✅ |
+| Demo feed | `96113713…` | `demo_oracle.wasm` ✅ |
+| Faucet, backstop-token faucet | `209f8879…` | `faucet.wasm` ✅ |
+| Crosscheck v2 (kept as a record) | `eaaa6aa5…` | none: built from earlier code, as expected |
+
+On the website the badge reads *7 of 7*. *Check a pool* shows "Verified source" for our pool, "an earlier Crosscheck version" for the v2 pool, and nothing for the single-source demo pool or YieldBlox (mainnet). The MCP server's `check_pool` gives the same answers (9 of 9 live checks, plus a check that its built-in hash equals `wasm-hashes.txt`).
+
 ## Not tested
 
 - **Signing with a real wallet extension** (Freighter and others) on *Try the attack* and *Launch a pool*. The flows were run with a test key in the same code path; a run with a real wallet is the founder's to do.

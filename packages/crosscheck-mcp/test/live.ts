@@ -1,6 +1,11 @@
 // Live test: starts the built server over stdio with the official MCP client and calls every tool
 // against the current testnet ledger (and one mainnet pool, read only). Nothing is signed or sent.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// The server's Crosscheck code hash must be the one CI reproduces from source.
+const built = readFileSync(new URL("../../../deployments/wasm-hashes.txt", import.meta.url), "utf8").match(/^([0-9a-f]{64})\s+crosscheck\.wasm$/m)?.[1];
+assert.ok(built && readFileSync(new URL("../src/index.ts", import.meta.url), "utf8").includes(`CROSSCHECK_WASM = "${built}"`), "CROSSCHECK_WASM matches deployments/wasm-hashes.txt");
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
@@ -32,7 +37,10 @@ const missing = await call("get_price", { asset: "DOGE" });
 assert.ok(missing.isError && /not configured/.test(text(missing)));
 
 const pool = await call("check_pool", { pool: "CCPFBER5JQDNGETS5YLVFPMHKP4VMNO2BOXJHHYIQXGGT3W324L734QG" });
-assert.ok(!pool.isError && /is a Crosscheck/.test(text(pool)));
+assert.ok(!pool.isError && /is a Crosscheck/.test(text(pool)) && /Verified source/.test(text(pool)) && /"oracle_code_verified": true/.test(text(pool)));
+
+const old = await call("check_pool", { pool: "CCEAGQIOLTGRHBQAV5QU3K6ZEKIEM4P7QUWMTX55O7QM47IZKVBVVAYQ" });
+assert.ok(!old.isError && /"oracle_code_verified": false/.test(text(old)), "an earlier Crosscheck is not reported as the verified build");
 
 const demo = await call("check_pool", { pool: "CBI6ZK7GACH3BUJNQOHYYDKDOY7K322LNVCAHSUYXABS3NBBRH7BS4O3" });
 assert.ok(!demo.isError && /not a Crosscheck/.test(text(demo)));

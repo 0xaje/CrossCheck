@@ -626,3 +626,11 @@ table.addr code { word-break: break-all; }
 .skip { position: fixed; left: 12px; top: -64px; z-index: 200; background: var(--ink); color: var(--bg); border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-size: 0.9rem; font-weight: 560; cursor: pointer; transition: top 0.15s; }
 .skip:focus { top: 12px; }
 main:focus, main h1:focus { outline: none; }
+
+/* Verified-source badge: a two-part label, like a build badge. */
+.src-badge { display: inline-flex; border-radius: 7px; overflow: hidden; font-family: var(--mono); font-size: 0.74rem; border: 1px solid var(--line); text-decoration: none; }
+.src-badge-k { background: var(--surface-3); color: var(--ink-2); padding: 5px 10px; }
+.src-badge-v { background: var(--surface-2); color: var(--ink-2); padding: 5px 10px; }
+.src-badge.ok .src-badge-v { background: var(--agree-soft); color: var(--agree); }
+.src-badge.no .src-badge-v { background: var(--refuse-soft); color: var(--refuse); }
+a.src-badge:hover .src-badge-k { color: var(--ink); }

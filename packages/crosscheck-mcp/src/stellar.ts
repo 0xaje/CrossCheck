@@ -67,3 +67,25 @@ export const isContract = (s: string) => /^C[A-Z2-7]{55}$/.test(s);
 
 /** scValToNative gives a SEP-40 Asset as ["Stellar", "C…"] or ["Other", "BTC"]. */
 export const assetName = (a: unknown) => (Array.isArray(a) ? String(a[1]) : String(a));
+
+/** The code hash (hex) a contract runs, read from the ledger; null if it can't be read. */
+export async function wasmHash(net: Net, contract: string): Promise<string | null> {
+  const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(contract).toScAddress(),
+    key: xdr.ScVal.scvLedgerKeyContractInstance(),
+    durability: xdr.ContractDataDurability.persistent,
+  }));
+  try {
+    const res = await fetch(NETS[net].rpc[0], {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLedgerEntries", params: { keys: [key.toXDR("base64")] } }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const b64 = ((await res.json()) as any).result?.entries?.[0]?.xdr;
+    if (!b64) return null;
+    const wire = xdr.LedgerEntryData.fromXDR(b64, "base64").toXdrObject();
+    if (wire.type !== 6) return null;
+    const exec = (wire.contractData.val as { instance?: { executable: { type: number; wasmHash?: Uint8Array } } }).instance?.executable;
+    return exec?.type === 0 && exec.wasmHash ? Buffer.from(exec.wasmHash).toString("hex") : null;
+  } catch { return null; }
+}

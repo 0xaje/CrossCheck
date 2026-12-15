@@ -85,6 +85,9 @@ export default function CheckPool() {
   );
 }
 
+// Crosscheck v1 and v2 (deployments/testnet.env): live, kept as a record, built from earlier commits.
+const EARLIER = ["CCHCWJM2KBPC2JPNBG4I7LJYX6ZQODK2IR5AUDSBUOWG3PDEPCPXAGUO", "CDS5XO4H5AW2TUS3ODDWWZKTI6SS3KJ7PIIW2QI5J4RJIYJM6PABOSPM"];
+
 function Report({ r, title }: { r: PoolReport; title: string }) {
   const [label, tone] = STATUS[r.status] ?? [`Status ${r.status}`, "warn"];
   const single = r.assets.filter((a) => !a.crosschecked).length;
@@ -116,6 +119,11 @@ function Report({ r, title }: { r: PoolReport; title: string }) {
             <div className="faint tiny">PRICE CONTRACT</div>
             <div style={{ marginTop: 6 }}><a className="mono small" href={explorer(r.net, "contract", r.oracle)} target="_blank" rel="noreferrer">{r.oracle.slice(0, 8)}…</a></div>
             <div className="muted small" style={{ marginTop: 4 }}>{kind}{r.maxAge ? `; max age ${r.maxAge / 60} min` : ""}; base {r.base}</div>
+            {r.oracleCode.build === "crosscheck" ? (
+              <div className="small" style={{ marginTop: 8 }}><a className="pill ok" href="#/developers/verified" title={`Code hash ${r.oracleCode.hash}`}>✓ Verified source: Crosscheck's published code</a></div>
+            ) : r.oracleKind === "crosscheck" ? (
+              <div className="small" style={{ marginTop: 8 }}><span className="pill warn" title={r.oracleCode.hash ?? ""}>{EARLIER.includes(r.oracle) ? "An earlier Crosscheck version, built from earlier code (kept as a record)" : "Answers like a Crosscheck, but its code is not this repository's build"}</span></div>
+            ) : null}
           </div>
           <div className="side">
             <div className="faint tiny">USED AS COLLATERAL</div>
