@@ -132,13 +132,55 @@ Timed in the browser from the click until every asset was read.
 
 The pool's settings now show after about 1 s. Two mainnet providers refuse bursts (seen as CORS errors, as their refusals carry no CORS header); with the 5-second rest those reads move to another provider: 0 to 2 refusals per check, no failed check. The verdict for each of the 8 YieldBlox assets matched the live (old) version.
 
-### Launch everything (15 Dec)
+## Real-wallet run (15 Dec)
 
-Type-checked and built; the page loads with no errors. **Not run end to end**: it needs a wallet that signs, which only you can do. The real-wallet run of *Launch a pool* covers it.
+**Who and how.** Run by the project author on 15 Dec 2026, on the live website, with the Varial browser wallet (Testnet), from a **new testnet account created for this test**: [`GCDAGG…YO5X`](https://stellar.expert/explorer/testnet/account/GCDAGG43KO47XW3ZLDA37JJ5RFQXWI6H45QFCSAXGP35QT4S24USYO5X), which did not exist on testnet before the run. Every transaction below was signed in the wallet and read back from the ledger afterwards (Horizon and Stellar RPC). Times are UTC.
+
+### Try the attack (20:09 to 20:30)
+
+| Step | Transaction | Result on the ledger |
+|---|---|---|
+| Get test XLM (Friendbot) | [`1a663718b8…`](https://stellar.expert/explorer/testnet/tx/1a663718b8f9a0b413e450b5022c869cc3867f653abfd1fa33ba611762fc2875) | Succeeded (funded from the command line at the tester's request, before the site's button was used) |
+| Add the test tokens (trustlines) | [`93c0ddb207…`](https://stellar.expert/explorer/testnet/tx/93c0ddb207376cad8bebb586a35c2269944919985fd8f347ad9a8a5d8d630f22) | Succeeded |
+| Claim 1,000 tXLM and 100 tUSDC (`claim`) | [`6a1005b6e2…`](https://stellar.expert/explorer/testnet/tx/6a1005b6e23d15567df396369188fa860c593af3a2bfa7c6bbbd3088b6578544) | Succeeded |
+| Deposit 500 tXLM, single-source pool (`submit`) | [`b3f1c7d06b…`](https://stellar.expert/explorer/testnet/tx/b3f1c7d06b02b4ed4359931d01236c2bb02c59374bc514fec79e8513c9b77262) | Succeeded |
+| Deposit 500 tXLM, Crosschecked pool (`submit`) | [`b751eb61ae…`](https://stellar.expert/explorer/testnet/tx/b751eb61ae1ae470137a421295d1c586c9ffef0e77f83eedfc48622976f13c41) | Succeeded |
+| Move the tXLM price 100× (`move_price`) | [`bb6227bde4…`](https://stellar.expert/explorer/testnet/tx/bb6227bde42945371b4c9e8ad907e000e38919b022d0bd76fd0f62072be2999d) | Succeeded |
+| **Borrow 3,000 tUSDC, Crosschecked pool** | [`527cd24119…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) | **Failed on the ledger, Blend error #1205: refused, as intended** |
+| Record Crosscheck's verdict (`refresh`) | [`1819e67c77…`](https://stellar.expert/explorer/testnet/tx/1819e67c77c89863022fecc655c4a8beafd875ad1ffaa1d6ddc9886e8adebe46) | Succeeded |
+| Borrow 20 tUSDC, Crosschecked pool, during the attack | [`c88c4291a9…`](https://stellar.expert/explorer/testnet/tx/c88c4291a94c823828d467fd87f32ff238beacbd29db48c3e1c24ff934b80e04) | Succeeded (honest loans still work) |
+| Borrow 3,000 tUSDC, single-source pool | [`3ad57edc9d…`](https://stellar.expert/explorer/testnet/tx/3ad57edc9d21a054ab57fa245a199403108d66c544d1137c35b183437de3806c) | Succeeded (the unprotected pool was fooled) |
+| Put the price back (`reset`) | [`f85e3efa6e…`](https://stellar.expert/explorer/testnet/tx/f85e3efa6e8e9ad829fe5dc336747e34e380393bd7e8b6f7ccab4e8801c2e228) | Succeeded |
+
+The refusal is the same result as the original evidence run: with the demo price moved 100×, Crosscheck outvoted it, Blend had no valid price and made no loan, while the single-source pool lent 3,000 tUSDC against the same collateral.
+
+### Launch a pool with *Launch everything* (20:34:48 to 20:36:38)
+
+One click on **Launch everything**, then 10 wallet approvals; the run took 1 minute 50 seconds and every transaction succeeded.
+
+| Step | Transaction |
+|---|---|
+| Deploy your Crosscheck (create contract) | [`894e2bdb4c…`](https://stellar.expert/explorer/testnet/tx/894e2bdb4caf4ba00e626acfa93a9f2ef3cc31d2d8a11b0cde690085275167f0) |
+| Create the Blend pool (pool factory `deploy`) | [`347b4f3447…`](https://stellar.expert/explorer/testnet/tx/347b4f34471e0faa3f554109e9a46140bd447fbd608976fd3b9cf8595d42aa7e) |
+| Add tUSDC: `queue_set_reserve` | [`ec641ac82a…`](https://stellar.expert/explorer/testnet/tx/ec641ac82a75518f69facd9a9a64829401d9190e9e61309f68752846be894956) |
+| Add tUSDC: `set_reserve` | [`aab8d3eac2…`](https://stellar.expert/explorer/testnet/tx/aab8d3eac238d1de9e31ea96d0dff5f0ee5a0b69cf8590a0d95f274a5774e208) |
+| Add tBTC: `queue_set_reserve` | [`5eebf64a62…`](https://stellar.expert/explorer/testnet/tx/5eebf64a624ee4fbd8a15aa3204d59507fba74ee9c9cdbe3b92f2e38abcd9057) |
+| Add tBTC: `set_reserve` | [`da83004278…`](https://stellar.expert/explorer/testnet/tx/da830042782af39df54d620d320e103ccf8387ea8467cac84ac71a23ec999a0b) |
+| Claim 50,000 backstop tokens (`claim`) | [`190572eea9…`](https://stellar.expert/explorer/testnet/tx/190572eea96a3280fcc61dc687f710e2bdc76bcce0f48f8ae52f6cc6ac356c69) |
+| Deposit them as the backstop (`deposit`) | [`90b61e4fe0…`](https://stellar.expert/explorer/testnet/tx/90b61e4fe0139b33dcd1b46c4f2ace3d395a048c7da02b6bd73992ac065daccf) |
+| Open the pool: `set_status` | [`8dfcc32549…`](https://stellar.expert/explorer/testnet/tx/8dfcc32549c0b5e8f4b282fd598a6bcbfe1666debe556715ad62aed574e812bf) |
+| Open the pool: `update_status` | [`ca51de977c…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) |
+
+**Read back from the ledger after the run:**
+- Pool [`CCHHIP…XVHX`](https://stellar.expert/explorer/testnet/contract/CCHHIPY5N6VBMQPDVJOXIKM5S6TWVXHXOPIGPLK343CM4B45I5XLXVHX): status **1 (active)**, admin = the test account, oracle = the new Crosscheck, reserves tUSDC and tBTC.
+- Crosscheck [`CCBM3K…TWUC`](https://stellar.expert/explorer/testnet/contract/CCBM3KBVA2VM3CZNAS67VQMRBWGG6N7W4FDUDRHPKOKNADZDO7AATWUC): admin = the test account; its code hash is `c12ed080…`, the same as `deployments/wasm-hashes.txt` (verified source).
+- Live verdicts from that Crosscheck: tUSDC **prices agree** (spread 0.03%), tBTC **prices agree** (spread 0.22%), each from Reflector, RedStone and Chainlink, all fresh.
+
+Nothing failed and nothing needed fixing during the run.
 
 ## Not tested
 
-- **Signing with a real wallet extension** (Freighter and others) on *Try the attack* and *Launch a pool*. The flows were run with a test key in the same code path; a run with a real wallet is the founder's to do.
+- **Other wallet extensions.** The real-wallet run above used Varial; xBull, Lobstr, Albedo and Hana go through the same Stellar Wallets Kit but were not run.
 - **Screen readers.** The structure above was checked; no screen reader was run.
 - **Load and performance.** Not measured.
 - **Real phones and tablets.** Widths were emulated in a desktop browser.
