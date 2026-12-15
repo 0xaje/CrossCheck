@@ -7,7 +7,7 @@ import { Address, Operation, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { C, CROSSCHECK_WASM_HASH, explorerAccount, explorerContract, explorerTx } from "../lib/config";
 import { Sent, accountInfo, addr, friendbot, i128, invoke, read, sendOp, sym, tokenBalance, u32 } from "../lib/chain";
-import { connect, disconnect, short, sign, useWallet } from "../lib/wallet";
+import { short, sign, useWallet } from "../lib/wallet";
 
 const U = 10_000_000n; // 7 decimals
 const BACKSTOP_DEPOSIT = 50_000n * U; // what the launch faucet gives; enough for Blend's backstop threshold on testnet
@@ -239,18 +239,15 @@ export default function Launch() {
         <div className="panel">
           <div className="pad row spread" style={{ borderBottom: "1px solid var(--line)" }}>
             {address ? (
-              <>
-                <span className="row small"><span className="pill ok">Connected</span><a className="mono" href={explorerAccount(address)} target="_blank" rel="noreferrer">{short(address)}</a></span>
-                <button className="btn small ghost" onClick={disconnect}>Disconnect</button>
-              </>
+              <span className="row small"><span className="pill ok">Connected</span><a className="mono" href={explorerAccount(address)} target="_blank" rel="noreferrer">{short(address)}</a>
+                <span className="faint">· disconnect from the top bar</span></span>
             ) : (
-              <>
-                <span className="muted small">Use any Stellar wallet set to <b>Testnet</b>: Varial (Freighter), xBull, Lobstr, Albedo, Hana…</span>
-                <button className="btn primary" onClick={() => connect().catch((e) => setError(String(e?.message ?? e)))}>Connect wallet</button>
-              </>
+              <span className="muted small">
+                To start, use <b>Connect wallet</b> at the top of the page with any Stellar wallet set to <b>Testnet</b>: Varial (Freighter), xBull, Lobstr, Albedo, Hana…
+              </span>
             )}
           </div>
-          {wrongNetwork && <div className="pad"><div className="note warn">Your wallet is not on Testnet. Switch it to Testnet, then reconnect.</div></div>}
+          {wrongNetwork && <div className="pad"><div className="note warn">Your wallet is not on Testnet. Switch it to Testnet, then disconnect and connect again from the top bar.</div></div>}
           {error && <div className="pad" style={{ paddingBottom: 0 }}><div className="note no small" role="alert">{error}</div></div>}
           {address && !allDone && !wrongNetwork && (
             <div className="pad row spread" style={{ borderBottom: "1px solid var(--line)", gap: 12 }}>
