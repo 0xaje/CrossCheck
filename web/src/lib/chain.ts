@@ -23,7 +23,7 @@ export const blendRequest = (asset: string, amount: bigint, type: number) =>
     new xdr.ScMapEntry({ key: sym("amount"), val: i128(amount) }),
     new xdr.ScMapEntry({ key: sym("request_type"), val: u32(type) }),
   ]);
-export const REQ = { supplyCollateral: 2, borrow: 4 };
+export const REQ = { supplyCollateral: 2, withdrawCollateral: 3, borrow: 4, repay: 5 };
 
 // ---------- reads ----------
 const invokeTx = (source: Account, contract: string, fn: string, args: xdr.ScVal[], fee = BASE_FEE) =>

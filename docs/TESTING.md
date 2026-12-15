@@ -180,6 +180,7 @@ Nothing failed and nothing needed fixing during the run.
 
 ## Not tested
 
+- **Repay and withdraw with a real wallet.** The two new *Try the attack* steps (15 Dec) were checked with free simulations against the live demo pools (repaying both debts and withdrawing both collateral positions clears them) and in the page with a connected address, but no signed repay or withdraw has been sent yet.
 - **Other wallet extensions.** The real-wallet run above used Varial; xBull, Lobstr, Albedo and Hana go through the same Stellar Wallets Kit but were not run.
 - **Screen readers.** The structure above was checked; no screen reader was run.
 - **Load and performance.** Not measured.

@@ -146,6 +146,39 @@ export default function Attack() {
       act: () => run("reset", async () => ({ step: "reset", sent: await invoke(address!, sign, C.demoOracle, "reset", [assetArg(TXLM)]) })),
       label: "Reset price",
     },
+    {
+      key: "repay", title: "Repay your loans", done: !!logs.repay,
+      text: "Sends the borrowed tUSDC back to each pool you owe, with the interest built up so far (one signature per pool). The amount is your debt as the pool records it, plus 0.01% (about 0.30 tUSDC on 3,000) for interest that builds up while you sign.",
+      act: () => run("repay", async () => {
+        const owed: [string, bigint][] = [];
+        for (const pool of [C.demoPoolSingle, C.demoPoolCrosschecked]) {
+          const d = pool === C.demoPoolSingle ? live!.single.debt : live!.cc.debt;
+          if (d > 0n) owed.push([pool, await debtInTusdc(pool, d)]);
+        }
+        if (!owed.length) return { step: "repay", note: "Nothing to repay: you have no debt in either pool." };
+        const need = owed.reduce((a, [, x]) => a + x, 0n);
+        if (need > live!.tusdc) throw new Error(`You owe about ${fmtAmount(need)} tUSDC in total but hold ${fmtAmount(live!.tusdc)}. Repaying needs the full amount in your wallet.`);
+        let last: Sent | undefined;
+        for (const [pool, amount] of owed) last = await invoke(address!, sign, pool, "submit", poolArgs(address!, blendRequest(C.tUSDC, amount, REQ.repay)));
+        return { step: "repay", sent: last, note: `Repaid ${owed.length === 2 ? "both pools" : "the pool you owed"}: about ${fmtAmount(need)} tUSDC including interest.` };
+      }),
+      label: "Repay", anytime: true, blocked: !live || (live.single.debt === 0n && live.cc.debt === 0n),
+    },
+    {
+      key: "withdraw", title: "Withdraw your collateral", done: !!logs.withdraw,
+      text: "Takes your 500 tXLM back out of each pool (one signature per pool). A pool lets it go only once that loan is repaid. That completes the loan: deposit, borrow, repay, withdraw.",
+      act: () => run("withdraw", async () => {
+        if (live!.single.debt > 0n || live!.cc.debt > 0n) throw new Error("Repay first: a pool keeps your collateral while you still owe it.");
+        let last: Sent | undefined;
+        for (const pool of [C.demoPoolSingle, C.demoPoolCrosschecked]) {
+          const col = pool === C.demoPoolSingle ? live!.single.col : live!.cc.col;
+          if (col > 0n) last = await invoke(address!, sign, pool, "submit", poolArgs(address!, blendRequest(C.tXLM, col * 2n, REQ.withdrawCollateral)));
+        }
+        if (!last) return { step: "withdraw", note: "Nothing to withdraw: no collateral in either pool." };
+        return { step: "withdraw", sent: last, note: "Collateral returned to your wallet." };
+      }),
+      label: "Withdraw", anytime: true, blocked: !live || live.single.debt > 0n || live.cc.debt > 0n || (live.single.col === 0n && live.cc.col === 0n),
+    },
   ];
   const activeIdx = steps.findIndex((s) => !s.done);
 
@@ -176,13 +209,13 @@ export default function Attack() {
           {error && <div className="pad" style={{ paddingBottom: 0 }}><div className="note no small">{error}</div></div>}
           {moved && (
             <div className="pad" style={{ paddingBottom: 0 }}>
-              <div className="note warn small">Price is moved for another <b className="mono">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b>. Do steps 6–9 now.</div>
+              <div className="note warn small">Price is moved for another <b className="mono">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b>. Do steps 6–9 now, then reset the price, repay and withdraw.</div>
             </div>
           )}
           <div className="steps">
             {steps.map((s, i) => {
               const l = logs[s.key];
-              const disabled = !address || !!busy || (s.needsMove && !moved) || !!s.blocked || (i > activeIdx && activeIdx !== -1);
+              const disabled = !address || !!busy || (s.needsMove && !moved) || !!s.blocked || (i > activeIdx && activeIdx !== -1 && !s.anytime);
               return (
                 <div key={s.key} className={`step ${s.done ? "done" : ""} ${i === activeIdx && address ? "active" : ""}`}>
                   <div className="n">{s.done ? "✓" : i + 1}</div>
@@ -235,6 +268,14 @@ export default function Attack() {
 
 const mkVec = (v: xdr.ScVal[]) => xdr.ScVal.scvVec(v);
 const borrowArgs = (a: string, amount: bigint) => [addr(a), addr(a), addr(a), mkVec([blendRequest(C.tUSDC, amount, REQ.borrow)])];
+const poolArgs = (a: string, req: xdr.ScVal) => [addr(a), addr(a), addr(a), mkVec([req])];
+
+/** Debt in tUSDC: the pool's debt tokens × its current debt rate (12 decimals), plus 0.01% and 1 unit for interest while signing. */
+async function debtInTusdc(pool: string, dTokens: bigint) {
+  const r = await read<{ data: { d_rate: bigint } }>(pool, "get_reserve", [addr(C.tUSDC)]);
+  const owed = (dTokens * r.data.d_rate + 999_999_999_999n) / 1_000_000_000_000n;
+  return owed + owed / 10_000n + 1n;
+}
 
 function Result({ l }: { l: Log }) {
   const s = l.sent;
