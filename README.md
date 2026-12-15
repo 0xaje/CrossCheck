@@ -15,7 +15,7 @@ Lending pools need a price for every asset they lend against. Most Stellar pools
 | 1 min | Open **[crosscheck-five-flame.vercel.app](https://crosscheck-five-flame.vercel.app)** | Live verdicts from three sources; the *Verified source* badge (the code on the ledger = this repository's build) |
 | 2 min | [Evidence](https://crosscheck-five-flame.vercel.app/#/evidence) page | Every claim's transaction checked against the ledger in your browser |
 | 3 min | [Try the attack](https://crosscheck-five-flame.vercel.app/#/attack) with any wallet set to Testnet | Move a price 100×: the single-source pool lends, the Crosschecked pool refuses |
-| 2 min | One command, no key needed: `cd scripts/evidence && npm ci && node verify.mjs` | All 145 cited transactions verified offline: hash, signatures, result |
+| 2 min | One command, no key needed: `cd scripts/evidence && npm ci && node verify.mjs` | All 166 cited transactions verified offline: hash, signatures, result |
 | 10+ min (first build) | `cargo test` | 55 tests, including the attack on Blend v2's own release contracts |
 | 2 min | `cd packages/crosscheck-mcp && npm install && npm test` | The MCP server's tools called live through the official MCP client |
 
@@ -130,7 +130,7 @@ stellar contract invoke --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K
 **Check the evidence archive** (works offline, and after a testnet reset): every cited transaction's signed envelope and result are in [`docs/evidence-archive/`](docs/evidence-archive/README.md).
 
 ```bash
-cd scripts/evidence && npm ci && node verify.mjs   # every archived transaction verified (145 on 15 Dec)
+cd scripts/evidence && npm ci && node verify.mjs   # every archived transaction verified (166 on 15 Dec)
 ```
 
 **MCP server** (Node 22.18+): read-only tools for AI agents; `npm test` calls every tool live through the official MCP client.

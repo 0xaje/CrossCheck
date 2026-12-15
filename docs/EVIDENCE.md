@@ -92,6 +92,43 @@ Run end to end on testnet from a fresh account (`GAUWEZB2IO3HCRSSK26JU5B2ZQVMNXO
 
 The test account's key was made in the browser for this run, signed only these transactions, and was deleted afterwards.
 
+### Real-wallet run on the live website (15 Dec 2026)
+
+Run by the project author on the live website with the **Varial** browser wallet, from a **new testnet account created for this test**, [`GCDAGG…YO5X`](https://stellar.expert/explorer/testnet/account/GCDAGG43KO47XW3ZLDA37JJ5RFQXWI6H45QFCSAXGP35QT4S24USYO5X), which did not exist on testnet before. Every transaction was signed in the wallet (the first, Friendbot's, by Friendbot). 20:09 to 20:37 UTC.
+
+**Try the attack (demo only):**
+
+| Step | Ledger | Result | Tx |
+|---|---|---|---|
+| Get test XLM (Friendbot, funded at the tester's request) | 6268347 | Succeeded | [`1a663718…`](https://stellar.expert/explorer/testnet/tx/1a663718b8f9a0b413e450b5022c869cc3867f653abfd1fa33ba611762fc2875) |
+| Trustlines for tXLM and tUSDC | 6268495 | Succeeded | [`93c0ddb2…`](https://stellar.expert/explorer/testnet/tx/93c0ddb207376cad8bebb586a35c2269944919985fd8f347ad9a8a5d8d630f22) |
+| Claim 1,000 tXLM and 100 tUSDC from the demo faucet | 6268499 | Succeeded | [`6a1005b6…`](https://stellar.expert/explorer/testnet/tx/6a1005b6e23d15567df396369188fa860c593af3a2bfa7c6bbbd3088b6578544) |
+| Deposit 500 tXLM in "Single source (demo)" | 6268528 | Succeeded | [`b3f1c7d0…`](https://stellar.expert/explorer/testnet/tx/b3f1c7d06b02b4ed4359931d01236c2bb02c59374bc514fec79e8513c9b77262) |
+| Deposit 500 tXLM in "Crosschecked (demo)" | 6268530 | Succeeded | [`b751eb61…`](https://stellar.expert/explorer/testnet/tx/b751eb61ae1ae470137a421295d1c586c9ffef0e77f83eedfc48622976f13c41) |
+| Move the demo tXLM price 100× (`move_price`) | 6268548 | Succeeded | [`bb6227bd…`](https://stellar.expert/explorer/testnet/tx/bb6227bde42945371b4c9e8ad907e000e38919b022d0bd76fd0f62072be2999d) |
+| **Borrow 3,000 tUSDC from "Crosschecked (demo)"** | 6268552 | **FAILED, Blend error #1205: no price, no loan** | [`527cd241…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) |
+| Record the demo Crosscheck's verdict (`refresh`) | 6268589 | Succeeded | [`1819e67c…`](https://stellar.expert/explorer/testnet/tx/1819e67c77c89863022fecc655c4a8beafd875ad1ffaa1d6ddc9886e8adebe46) |
+| Borrow 20 tUSDC from "Crosschecked (demo)" during the attack | 6268592 | Succeeded | [`c88c4291…`](https://stellar.expert/explorer/testnet/tx/c88c4291a94c823828d467fd87f32ff238beacbd29db48c3e1c24ff934b80e04) |
+| Borrow 3,000 tUSDC from "Single source (demo)" | 6268595 | Succeeded: the single-source pool lent | [`3ad57edc…`](https://stellar.expert/explorer/testnet/tx/3ad57edc9d21a054ab57fa245a199403108d66c544d1137c35b183437de3806c) |
+| Put the demo price back (`reset`) | 6268598 | Succeeded | [`f85e3efa…`](https://stellar.expert/explorer/testnet/tx/f85e3efa6e8e9ad829fe5dc336747e34e380393bd7e8b6f7ccab4e8801c2e228) |
+
+**Launch a protected pool, with *Launch everything*** (one click, 10 wallet approvals, 1 min 50 s; all succeeded):
+
+| Step | Ledger | Tx |
+|---|---|---|
+| Deploy its own Crosscheck `CCBM3K…TWUC` (code `c12ed080…`, v3) | 6268647 | [`894e2bdb…`](https://stellar.expert/explorer/testnet/tx/894e2bdb4caf4ba00e626acfa93a9f2ef3cc31d2d8a11b0cde690085275167f0) |
+| Pool factory `deploy`: pool `CCHHIP…XVHX`, oracle = that Crosscheck | 6268649 | [`347b4f34…`](https://stellar.expert/explorer/testnet/tx/347b4f34471e0faa3f554109e9a46140bd447fbd608976fd3b9cf8595d42aa7e) |
+| tUSDC `queue_set_reserve` | 6268652 | [`ec641ac8…`](https://stellar.expert/explorer/testnet/tx/ec641ac82a75518f69facd9a9a64829401d9190e9e61309f68752846be894956) |
+| tUSDC `set_reserve` | 6268654 | [`aab8d3ea…`](https://stellar.expert/explorer/testnet/tx/aab8d3eac238d1de9e31ea96d0dff5f0ee5a0b69cf8590a0d95f274a5774e208) |
+| tBTC `queue_set_reserve` | 6268657 | [`5eebf64a…`](https://stellar.expert/explorer/testnet/tx/5eebf64a624ee4fbd8a15aa3204d59507fba74ee9c9cdbe3b92f2e38abcd9057) |
+| tBTC `set_reserve` | 6268659 | [`da830042…`](https://stellar.expert/explorer/testnet/tx/da830042782af39df54d620d320e103ccf8387ea8467cac84ac71a23ec999a0b) |
+| Claim 50,000 backstop LP tokens (demo faucet) | 6268662 | [`190572ee…`](https://stellar.expert/explorer/testnet/tx/190572eea96a3280fcc61dc687f710e2bdc76bcce0f48f8ae52f6cc6ac356c69) |
+| Deposit them in Blend's backstop for the pool | 6268664 | [`90b61e4f…`](https://stellar.expert/explorer/testnet/tx/90b61e4fe0139b33dcd1b46c4f2ace3d395a048c7da02b6bd73992ac065daccf) |
+| `set_status` (admin lifts the pool out of setup) | 6268667 | [`8dfcc325…`](https://stellar.expert/explorer/testnet/tx/8dfcc32549c0b5e8f4b282fd598a6bcbfe1666debe556715ad62aed574e812bf) |
+| `update_status`: Blend sets the pool active | 6268669 | [`ca51de97…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) |
+
+Read back afterwards: pool `CCHHIPY5N6VBMQPDVJOXIKM5S6TWVXHXOPIGPLK343CM4B45I5XLXVHX` has status 1 (active), admin = the test account, oracle = `CCBM3KBVA2VM3CZNAS67VQMRBWGG6N7W4FDUDRHPKOKNADZDO7AATWUC`, whose admin is also the test account and whose verdicts for tUSDC (3 bps) and tBTC (22 bps) were "prices agree".
+
 ## Crosscheck v2 (14 Dec 2026, kept live as a record)
 
 Everything below was recorded on v2 (`CDS5XO…OSPM`, pool `CCEAGQ…VAYQ`, demo Crosscheck `CC37XT…6A4X`, demo pool `CAVKIR…4Z72`). The timelock, admin hand-over and fallback code is unchanged in v3. v2's demo priced tXLM from two sources, so the attack there ended with **no price**: with one against one there is no majority, and v3 behaves the same way.

@@ -10,7 +10,7 @@ What was tested, how, and the result. Full run on **15 Dec 2026, 15:00–15:20 U
 | Fuzzing | cargo-fuzz on the verdict, 5 minutes per CI run | ✅ no crash (CI run 10) |
 | Reproducible build | `stellar contract build`, sha256 compared with the code on testnet | ✅ matches (CI) |
 | Website's copy of the rule | `web/scripts/test-verdict.ts`: the contract's own test cases, plus status and verdict codes read from `lib.rs` | ✅ 16 of 16 |
-| Evidence archive | `scripts/evidence/verify.mjs`, offline: hash, signatures and result of every cited transaction | ✅ 145 of 145 |
+| Evidence archive | `scripts/evidence/verify.mjs`, offline: hash, signatures and result of every cited transaction | ✅ 166 of 166 (145 at the full run; 21 added from the real-wallet run) |
 | MCP server | `packages/crosscheck-mcp`, `npm test`: the official MCP client calls every tool live | ✅ 8 of 8 checks |
 | TypeScript client | `packages/crosscheck-client`, `npm run example` for BTC and ETH, from a clean install | ✅ live verdicts read |
 | Secret scan | gitleaks 8.30.1 over every commit, plus a Stellar secret seed rule | ✅ nothing found |
@@ -40,7 +40,7 @@ The Launch page previews each verdict before anything is signed, using Crosschec
 
 ## Evidence
 
-`node scripts/evidence/verify.mjs` checks all **145** transactions cited in [`EVIDENCE.md`](EVIDENCE.md) from the archive alone: it recomputes each hash from the signed envelope, verifies every ed25519 signature against the signing account, and reads the recorded result. Tampering was tested: one changed byte, or one flipped result, is caught. Result: **145 of 145 verified**.
+`node scripts/evidence/verify.mjs` checks all **145** transactions cited in [`EVIDENCE.md`](EVIDENCE.md) from the archive alone: it recomputes each hash from the signed envelope, verifies every ed25519 signature against the signing account, and reads the recorded result. Tampering was tested: one changed byte, or one flipped result, is caught. Result: **145 of 145 verified**. After the real-wallet run its 21 transactions were appended (the earlier records unchanged, byte for byte): **166 of 166 verified**.
 
 On the live website, the Evidence page looks every listed transaction up on Horizon: **26 of 26 match the ledger**.
 

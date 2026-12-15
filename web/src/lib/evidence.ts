@@ -44,6 +44,19 @@ export const EVIDENCE: EvGroup[] = [
     ],
   },
   {
+    title: "Run with a real browser wallet",
+    note: "15 Dec 2026, 20:26–20:37 UTC. The project author ran Try the attack and Launch a pool on this website with the Varial wallet, from a new testnet account made for the test. Every step is listed in docs/EVIDENCE.md.",
+    items: [
+      { hash: "bb6227bde42945371b4c9e8ad907e000e38919b022d0bd76fd0f62072be2999d", what: "Demo tXLM price moved 100×", expect: "success" },
+      { hash: "527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0", what: "Crosschecked pool refused the 3,000 tUSDC borrow (Blend #1205)", expect: "failed" },
+      { hash: "c88c4291a94c823828d467fd87f32ff238beacbd29db48c3e1c24ff934b80e04", what: "Crosschecked pool still lent an honest 20 tUSDC during the attack", expect: "success" },
+      { hash: "3ad57edc9d21a054ab57fa245a199403108d66c544d1137c35b183437de3806c", what: "Single-source pool lent 3,000 tUSDC on the fake price", expect: "success" },
+      { hash: "894e2bdb4caf4ba00e626acfa93a9f2ef3cc31d2d8a11b0cde690085275167f0", what: "Launch everything: deployed the account's own Crosscheck", expect: "success" },
+      { hash: "347b4f34471e0faa3f554109e9a46140bd447fbd608976fd3b9cf8595d42aa7e", what: "Created a Blend pool priced by it", expect: "success" },
+      { hash: "ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694", what: "Blend set that pool to active (10th approval)", expect: "success" },
+    ],
+  },
+  {
     title: "A protected pool, launched from the website",
     note: "15 Dec 2026, 10:46–10:47 UTC. A fresh account ran the Launch a protected pool page: its own Crosscheck (same code as v3), then a Blend v2 pool priced by it, opened and active. At 14:40–14:43 UTC another fresh account did the same with its own choices of assets and settings, read back from the ledger.",
     items: [

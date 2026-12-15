@@ -5,7 +5,8 @@
 //   cd scripts/evidence && npm install && node archive.mjs
 //
 // 64-character hex strings in EVIDENCE.md that are not transactions (WASM code hashes) are listed as such.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// Append-only: a transaction already in the archive is kept byte for byte; only new hashes are fetched.
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const HORIZON = "https://horizon-testnet.stellar.org";
 const RPC = "https://soroban-testnet.stellar.org";
@@ -18,8 +19,14 @@ const rpc = async (method, params) => {
   return (await r.json()).result;
 };
 
-const txs = [], notTx = [];
+const dir = new URL("docs/evidence-archive/", root);
+const file = new URL("transactions.json", dir);
+const prev = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+const kept = new Map((prev?.transactions ?? []).map((t) => [t.hash, t]));
+const txs = [...kept.values()], notTx = [];
+let added = 0;
 for (const h of hashes) {
+  if (kept.has(h)) continue;
   const r = await fetch(`${HORIZON}/transactions/${h}`);
   if (r.status === 404) { notTx.push(h); continue; }
   if (!r.ok) throw new Error(`Horizon ${r.status} for ${h}`);
@@ -36,16 +43,18 @@ for (const h of hashes) {
     result_xdr: t.result_xdr,
     ...(g?.status && g.status !== "NOT_FOUND" ? { result_meta_xdr: g.resultMetaXdr } : {}),
   });
+  added++;
 }
+txs.sort((a, b) => a.hash.localeCompare(b.hash));
 
-const dir = new URL("docs/evidence-archive/", root);
 mkdirSync(dir, { recursive: true });
-writeFileSync(new URL("transactions.json", dir), JSON.stringify({
+writeFileSync(file, JSON.stringify({
   network: "Test SDF Network ; September 2015",
   source: "docs/EVIDENCE.md",
-  archived_at: new Date().toISOString(),
+  archived_at: prev?.archived_at ?? new Date().toISOString(),
   horizon: HORIZON,
   transactions: txs,
   not_transactions: notTx,
+  ...(prev?.appended || (prev && added) ? { appended: [...(prev?.appended ?? []), ...(prev && added ? [{ at: new Date().toISOString(), transactions: added }] : [])] } : {}),
 }, null, 2) + "\n");
-console.log(`archived ${txs.length} transactions (${txs.filter((t) => t.result_meta_xdr).length} with result meta), ${notTx.length} non-transaction hashes`);
+console.log(`archive has ${txs.length} transactions (${added} added now, ${txs.filter((t) => t.result_meta_xdr).length} with result meta), ${notTx.length} non-transaction hashes`);
