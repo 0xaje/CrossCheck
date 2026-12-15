@@ -1,6 +1,8 @@
 // Launch a protected pool: the visitor deploys their own Crosscheck and a Blend v2 pool priced by it, from their own wallet.
 // Every step is a real testnet transaction they sign. Nothing is deployed for them and no key ever leaves their wallet.
 import { useCallback, useEffect, useState } from "react";
+import LaunchPlanner from "../components/LaunchPlanner";
+import { type AssetPlan, type Plan, catalog, chosenAssets, chosenSources, fmtSecs, legacyPlan, problems, SOURCES, suggestedPlan } from "../lib/launchPlan";
 import { Address, Operation, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { C, CROSSCHECK_WASM_HASH, explorerAccount, explorerContract, explorerTx } from "../lib/config";
@@ -9,7 +11,6 @@ import { connect, disconnect, short, sign, useWallet } from "../lib/wallet";
 
 const U = 10_000_000n; // 7 decimals
 const BACKSTOP_DEPOSIT = 50_000n * U; // what the launch faucet gives; enough for Blend's backstop threshold on testnet
-const DELAY = 86_400n; // your Crosscheck's timelock: a feed change waits one day before it can be applied
 
 // ---------- encoding (Soroban maps need their keys in sorted order) ----------
 const map = (o: Record<string, xdr.ScVal>) =>
@@ -20,35 +21,30 @@ const other = (s: string) => vec([sym("Other"), sym(s)]);
 const stellar = (a: string) => vec([sym("Stellar"), addr(a)]);
 const bytes32 = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32)));
 
-/** The same three sources, heartbeats, 2% band and two-source minimum as the main Crosscheck. */
-const feedFor = (token: string, symbol: string) => map({
-  asset: stellar(token),
-  config: map({
-    hold_secs: u64(0n),
-    max_dev_bps: u32(200),
-    min_sources: u32(2),
-    sources: vec([
-      map({ asset: other(symbol), heartbeat: u64(900n), oracle: addr(C.reflector) }),
-      map({ asset: other(symbol), heartbeat: u64(86_400n), oracle: addr(C.redstoneAdapter) }),
-      map({ asset: other(symbol), heartbeat: u64(86_400n), oracle: addr(C.chainlinkAdapter) }),
-    ]),
-  }),
-});
+/** The feed the visitor chose for one asset: its sources and heartbeats, the band and the minimum. No fallback price (hold 0). */
+const feedFor = (a: AssetPlan) => {
+  const cat = catalog(a.id);
+  return map({
+    asset: stellar(cat.token),
+    config: map({
+      hold_secs: u64(0n),
+      max_dev_bps: u32(a.bps),
+      min_sources: u32(a.min),
+      sources: vec(chosenSources(a).map((s) => map({ asset: other(cat.symbol), heartbeat: u64(BigInt(a.sources[s].heartbeat)), oracle: addr(SOURCES[s].contract) }))),
+    }),
+  });
+};
 
-/** The reserve settings the main Crosschecked pool uses: 75% collateral and liability factors, 75% target utilisation. */
-const reserveConfig = (index: number) => map({
-  c_factor: u32(7_500_000), decimals: u32(7), enabled: xdr.ScVal.scvBool(true), index: u32(index), l_factor: u32(7_500_000),
+/** Reserve settings: the collateral factor the visitor chose; the rest as in our Crosschecked pool (75% liability factor, 75% target utilisation). */
+const reserveConfig = (index: number, cFactor: number) => map({
+  c_factor: u32(cFactor * 100_000), decimals: u32(7), enabled: xdr.ScVal.scvBool(true), index: u32(index), l_factor: u32(7_500_000),
   max_util: u32(9_500_000), r_base: u32(100_000), r_one: u32(500_000), r_three: u32(15_000_000), r_two: u32(5_000_000),
   reactivity: u32(20), supply_cap: i128(1_000_000_000_000_000n), util: u32(7_500_000),
 });
-const RESERVES = [
-  { token: C.tUSDC, label: "tUSDC" },
-  { token: C.tBTC, label: "tBTC" },
-];
-
-type Saved = { crosscheck?: string; pool?: string; name?: string; logs: Record<string, Log> };
+/** plan: what was deployed (fixed once the Crosscheck exists). draft: the choices being made before that. */
+type Saved = { crosscheck?: string; pool?: string; name?: string; plan?: Plan; draft?: Plan; logs: Record<string, Log> };
 type Log = { hash: string; status: Sent["status"]; ledger?: number; note?: string };
-type Live = { funded: boolean; reserves: string[]; queued: string[]; lp: bigint; nextClaim: number; backstop: bigint; status: number | null; agree: boolean | null };
+type Live = { funded: boolean; reserves: string[]; queued: string[]; lp: bigint; nextClaim: number; backstop: bigint; status: number | null; verdicts: Record<string, number | null> };
 
 const key = (a: string) => `cc.launch.${a}`;
 const load = (a: string | null): Saved => { try { return a ? JSON.parse(localStorage.getItem(key(a)) ?? "") : { logs: {} }; } catch { return { logs: {} }; } };
@@ -56,13 +52,14 @@ const load = (a: string | null): Saved => { try { return a ? JSON.parse(localSto
 export default function Launch() {
   const { address, wrongNetwork } = useWallet();
   const [saved, setSaved] = useState<Saved>(() => load(address));
+  const [draftLocal, setDraftLocal] = useState<Plan>(() => load(address).draft ?? suggestedPlan());
   const [name, setName] = useState("My protected pool");
   const [live, setLive] = useState<Live | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now() / 1000);
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
-  useEffect(() => setSaved(load(address)), [address]);
+  useEffect(() => { const s = load(address); setSaved(s); if (s.draft) setDraftLocal(s.draft); }, [address]);
   const save = (s: Saved) => { setSaved(s); if (address) localStorage.setItem(key(address), JSON.stringify(s)); };
 
   const refresh = useCallback(async () => {
@@ -73,7 +70,8 @@ export default function Launch() {
       tokenBalance(C.comet, address),
       read<bigint>(C.launchFaucet, "next_claim", [addr(address)]).catch(() => 0n),
     ]);
-    let reserves: string[] = [], backstop = 0n, status: number | null = null, agree: boolean | null = null;
+    let reserves: string[] = [], backstop = 0n, status: number | null = null;
+    const verdicts: Record<string, number | null> = {};
     if (s.pool) {
       const [list, ub, cfg] = await Promise.all([
         read<string[]>(s.pool, "get_reserve_list").catch(() => []),
@@ -83,10 +81,12 @@ export default function Launch() {
       reserves = list; backstop = ub ? BigInt(ub.shares) : 0n; status = cfg ? Number(cfg.status) : null;
     }
     if (s.crosscheck) {
-      const v = await read<{ verdict: number }>(s.crosscheck, "check", [stellar(C.tBTC)]).catch(() => undefined);
-      agree = v ? Number(v.verdict) === 0 : null;
+      await Promise.all(chosenAssets(s.plan ?? legacyPlan()).map(async (a) => {
+        const v = await read<{ verdict: number }>(s.crosscheck!, "check", [stellar(catalog(a.id).token)]).catch(() => undefined);
+        verdicts[a.id] = v ? Number(v.verdict) : null;
+      }));
     }
-    setLive({ funded: !!acc, reserves, queued: Object.keys(s.logs).filter((k) => k.startsWith("queue:")).map((k) => k.slice(6)), lp, nextClaim: Number(nc ?? 0), backstop, status, agree });
+    setLive({ funded: !!acc, reserves, queued: Object.keys(s.logs).filter((k) => k.startsWith("queue:")).map((k) => k.slice(6)), lp, nextClaim: Number(nc ?? 0), backstop, status, verdicts });
   }, [address]);
   useEffect(() => { refresh(); const t = setInterval(refresh, 15000); return () => clearInterval(t); }, [refresh]);
 
@@ -105,6 +105,12 @@ export default function Launch() {
   };
 
   const { crosscheck, pool } = saved;
+  // Once the Crosscheck exists its settings are on the ledger; progress saved before choices existed used tUSDC and tBTC.
+  const plan = saved.plan ?? (crosscheck ? legacyPlan() : draftLocal);
+  const setDraft = (d: Plan) => { setDraftLocal(d); save({ ...load(address), draft: d }); };
+  const chosen = chosenAssets(plan);
+  const planProblems = problems(plan);
+  const signatures = 6 + 2 * chosen.length;
   const reserveDone = (t: string) => !!live?.reserves.includes(t);
   const steps = [
     {
@@ -115,16 +121,18 @@ export default function Launch() {
     },
     {
       key: "crosscheck", title: "Deploy your own Crosscheck", done: !!crosscheck,
-      text: "Creates a new Crosscheck contract from the code already installed on testnet (the same code, byte for byte, as ours). You are its admin. It prices tUSDC as USDC and tBTC as BTC from Reflector, RedStone and Chainlink, needs two sources and a majority within 2%, and makes any feed change wait one day.",
+      text: `Creates a new Crosscheck contract from the code already installed on testnet (the same code, byte for byte, as ours), with the assets and settings you chose above: ${chosen.map((a) => `${a.id} from ${chosenSources(a).map((s) => SOURCES[s].name).join(", ")}`).join("; ") || "none yet"}. You are its admin, and any later feed change waits ${fmtSecs(plan.delay)}.`,
+      blocked: planProblems.length > 0,
       act: () => run("crosscheck", async () => {
+        const fixed = plan; // what is deployed is what is saved
         const op = Operation.createCustomContract({
           address: new Address(address!), wasmHash: Buffer.from(CROSSCHECK_WASM_HASH, "hex"), salt: bytes32(),
-          constructorArgs: [addr(address!), other("USD"), u32(7), u64(DELAY), vec(RESERVES.map((r) => feedFor(r.token, r.label === "tBTC" ? "BTC" : "USDC")))],
+          constructorArgs: [addr(address!), other("USD"), u32(7), u64(BigInt(fixed.delay)), vec(chosenAssets(fixed).map(feedFor))],
         });
         const sent = await sendOp(address!, sign, op);
         const id = typeof sent.returnValue === "string" ? sent.returnValue : undefined;
         if (sent.status === "SUCCESS" && !id) throw new Error("Deployed, but the new contract's address wasn't returned. Open the transaction on the explorer.");
-        return { sent, patch: { crosscheck: id }, note: id ? `Your Crosscheck: ${id}` : undefined };
+        return { sent, patch: { crosscheck: id, plan: id ? fixed : undefined }, note: id ? `Your Crosscheck: ${id}` : undefined };
       }),
       label: "Deploy Crosscheck",
     },
@@ -148,12 +156,12 @@ export default function Launch() {
       }),
       label: "Create pool",
     },
-    ...RESERVES.map((r, i) => ({
+    ...chosen.map((a, i) => ({ a, r: { token: catalog(a.id).token, label: a.id }, i })).map(({ a, r, i }) => ({
       key: `reserve:${r.token}`, title: `Add ${r.label} to the pool`, done: reserveDone(r.token),
-      text: `Lists ${r.label} with the same settings as our Crosschecked pool (75% collateral factor). Two signatures: Blend queues the setting, then applies it (a new pool applies it at once).`,
+      text: `Lists ${r.label} with a ${a.cFactor}% collateral factor (the rest as in our Crosschecked pool). Two signatures: Blend queues the setting, then applies it (a new pool applies it at once).`,
       act: () => run(`reserve:${r.token}`, async () => {
         if (!saved.logs[`queue:${r.token}`]) {
-          const q = await invoke(address!, sign, pool!, "queue_set_reserve", [addr(r.token), reserveConfig(i)]);
+          const q = await invoke(address!, sign, pool!, "queue_set_reserve", [addr(r.token), reserveConfig(i, a.cFactor)]);
           const cur = load(address);
           save({ ...cur, logs: { ...cur.logs, [`queue:${r.token}`]: { hash: q.hash, status: q.status, ledger: q.ledger } } });
           if (q.status !== "SUCCESS") return { sent: q };
@@ -201,12 +209,15 @@ export default function Launch() {
         <div className="eyebrow">Launch a protected pool · testnet</div>
         <h1>Your own pool. <em>Your own Crosscheck.</em></h1>
         <p className="lead">
-          Deploy a Crosscheck you control and a Blend v2 lending pool priced by it, from your own wallet, in ten signatures. Every step is a real
+          Choose your assets and settings, see the verdict they would get right now, then deploy a Crosscheck you control and a Blend v2 lending pool
+          priced by it, from your own wallet ({signatures} signatures for {chosen.length} asset{chosen.length === 1 ? "" : "s"}). Every step is a real
           testnet transaction you sign, and the result is yours: you are the admin of both contracts. Test tokens only, no real money.
         </p>
       </div>
 
       <div className="grid" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 20, alignItems: "start" }} id="launch-grid">
+        <div className="stack" style={{ display: "grid", gap: 20 }}>
+        <LaunchPlanner plan={plan} locked={!!crosscheck} onChange={setDraft} problems={planProblems} />
         <div className="panel">
           <div className="pad row spread" style={{ borderBottom: "1px solid var(--line)" }}>
             {address ? (
@@ -248,6 +259,7 @@ export default function Launch() {
             })}
           </div>
         </div>
+        </div>
 
         <div className="stack" style={{ position: "sticky", top: 92, display: "grid", gap: 20 }}>
           <div className="panel pad">
@@ -256,12 +268,13 @@ export default function Launch() {
               <dl className="kv small">
                 <dt>Crosscheck</dt>
                 <dd>{crosscheck ? <a className="mono" href={explorerContract(crosscheck)} target="_blank" rel="noreferrer">{short(crosscheck)} ↗</a> : <span className="faint">not yet</span>}</dd>
-                <dt>tBTC verdict</dt>
-                <dd>{live?.agree == null ? <span className="faint">…</span> : live.agree ? <span className="pill ok">Prices agree</span> : <span className="pill no">No price</span>}</dd>
+                {chosen.map((a) => (
+                  <Verdict key={a.id} label={`${a.id} verdict`} v={crosscheck ? live?.verdicts[a.id] : undefined} deployed={!!crosscheck} />
+                ))}
                 <dt>Pool</dt>
                 <dd>{pool ? <a className="mono" href={explorerContract(pool)} target="_blank" rel="noreferrer">{saved.name ?? "Pool"} · {short(pool)} ↗</a> : <span className="faint">not yet</span>}</dd>
                 <dt>Reserves</dt>
-                <dd>{live?.reserves.length ? RESERVES.filter((r) => live.reserves.includes(r.token)).map((r) => r.label).join(", ") : <span className="faint">none</span>}</dd>
+                <dd>{live?.reserves.length ? chosen.filter((a) => live.reserves.includes(catalog(a.id).token)).map((a) => a.id).join(", ") : <span className="faint">none</span>}</dd>
                 <dt>Status</dt>
                 <dd>{live?.status == null ? <span className="faint">—</span> : live.status === 1 ? <span className="pill ok">Active</span> : <span className="faint">{["active", "on ice", "frozen", "admin: on ice", "admin: active", "admin: frozen", "setup"][live.status] ?? live.status}</span>}</dd>
               </dl>
@@ -269,13 +282,13 @@ export default function Launch() {
             {allDone && pool && (
               <div className="row" style={{ marginTop: 16, gap: 10, flexWrap: "wrap" }}>
                 <a className="btn primary small" href={`#/check?net=testnet&pool=${pool}`}>Check your pool</a>
-                <button className="btn small ghost" onClick={() => { if (address) localStorage.removeItem(key(address)); setSaved({ logs: {} }); }}>Launch another</button>
+                <button className="btn small ghost" onClick={() => { if (address) localStorage.removeItem(key(address)); setSaved({ logs: {} }); setDraftLocal(suggestedPlan()); }}>Launch another</button>
               </div>
             )}
           </div>
           <div className="note small">
             <b>How it protects the pool.</b> Blend asks the pool's oracle for a price on every borrow, withdrawal and liquidation. Your pool's oracle is your
-            Crosscheck, which only answers when a majority of independent sources agree within 2%. One manipulated feed is outvoted; with no majority there is no
+            Crosscheck, which only answers when a majority of independent sources agree within your band. One manipulated feed among three is outvoted; with no majority there is no
             price and Blend makes no loan. <a href="#/attack">See it refuse an attack</a>.
           </div>
         </div>
@@ -291,6 +304,15 @@ export default function Launch() {
       <style>{`@media (max-width: 980px){ #launch-grid{grid-template-columns:1fr!important} #launch-grid .stack{position:static!important} }
         .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0} .kv dt{color:var(--ink-3)} .kv dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}`}</style>
     </div>
+  );
+}
+
+function Verdict({ label, v, deployed }: { label: string; v: number | null | undefined; deployed: boolean }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{!deployed ? <span className="faint">after deploy</span> : v == null ? <span className="faint">…</span> : v === 0 ? <span className="pill ok">Prices agree</span> : <span className="pill no">{v === 1 ? "Too few fresh" : "No majority"}</span>}</dd>
+    </>
   );
 }
 

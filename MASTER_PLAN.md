@@ -63,7 +63,7 @@ The rules were re-read on 14 Dec 2026: [Official Rules](https://dorahacks.io/hac
    - Reads mainnet pools read-only, and testnet pools (D5).
 4. **Launch a protected pool.** (Built 15 Dec.)
    - A guided wizard: the visitor's wallet deploys their own Crosscheck (from the installed v3 code), a Blend v2 pool through Blend's factory with it as the oracle, reserves, a backstop, and opens the pool. Ten signatures; live verdict and pool status read back from the ledger. Testnet.
-   - Built today with fixed assets (tUSDC, tBTC) and our settings. Still to build (Phase 2): pick the assets, suggested sources and settings, and a live preview of the verdict before anything is signed.
+   - Before signing, the visitor chooses the assets (tUSDC, tBTC, tXLM), each asset's sources and maximum ages, the band, the minimum, the collateral factor and the timelock, within fixed limits, starting from suggested settings; a live preview shows the verdict each asset would get right now (Crosscheck's rule in TypeScript, matched against the contract). Run end to end with custom choices on 15 Dec (EVIDENCE).
 5. **Evidence.** Every transaction behind a claim, checked against the ledger when the page opens.
 6. **Integrate** (to become a full Developers area, Phase 3): how it works, the interface, the TypeScript client, Blend integration, AI agents (`llms.txt`, `skill.md`), security and known limits.
 
@@ -170,7 +170,7 @@ The full brand kit (logo "Overlap", palette, type, components, motion, accessibi
 | 18–19 Dec | Website foundation (Vite + React, Wallets Kit) and **Home** with live verdicts | Live testnet data on screen; no mock in the user path | ✅ Done |
 | 20–21 Dec | **Try the attack**: demo feed, faucet, two pools | A visitor completes it end to end with a testnet wallet | ✅ Run end to end on testnet; founder's own-wallet run still to do |
 | 22 Dec | **Check a pool** | Real pools listed with source and exit-capacity data | ✅ Done |
-| 23 Dec | **Launch a protected pool** wizard | A new pool deployed from the UI, with its tx hash recorded | ✅ Deployed from the UI (EVIDENCE); asset choice, suggested settings and preview still to build |
+| 23 Dec | **Launch a protected pool** wizard | A new pool deployed from the UI, with its tx hash recorded | ✅ Done: asset choice, suggested settings, live preview; deployed from the UI with custom choices (EVIDENCE) |
 | 24 Dec | TypeScript client, `skill.md`, `llms.txt`, Docs pages | An integration example runs | ✅ Client, example, agent files; Developers area still to build |
 | 25 Dec | Polish: responsive, accessibility, motion, both themes | Checklist in §10 passes | ⏳ Partly (contrast fixed; keyboard and tablet checks to do) |
 | 26 Dec | Independent review as judge, security reviewer, first-time user and partner. Fix what we find. | Review notes plus fixes logged | ⏳ To do |
@@ -226,7 +226,7 @@ Ticked only where verified; status 15 Dec.
 |---|---|
 | Many "price guard" entries (135 builds on 15 Dec) | Win on depth: real Blend integration, an interactive real-attack replay, evidence, and design quality |
 | RedStone testnet data goes stale or is archived | Per-source heartbeats; show the "Not enough fresh prices" state honestly; a third source (D3) |
-| Testnet resets or RPC outage during judging | Checked 15 Dec on [developers.stellar.org/docs/networks](https://developers.stellar.org/docs/networks): testnet resets 2–4 times a year at 17:00 UTC, announced at least two weeks ahead; none left in 2026, none announced yet for 2027. So no reset can happen before the 29 Dec deadline; one during judging in 2027 would be announced first. Backups: the three redeploy scripts, the evidence file, a recorded video; and an archive of every evidence transaction's signed envelope and full result in `docs/evidence-archive/` (133 transactions), checked offline by `scripts/evidence/verify.mjs` in CI |
+| Testnet resets or RPC outage during judging | Checked 15 Dec on [developers.stellar.org/docs/networks](https://developers.stellar.org/docs/networks): testnet resets 2–4 times a year at 17:00 UTC, announced at least two weeks ahead; none left in 2026, none announced yet for 2027. So no reset can happen before the 29 Dec deadline; one during judging in 2027 would be announced first. Backups: the three redeploy scripts, the evidence file, a recorded video; and an archive of every evidence transaction's signed envelope and full result in `docs/evidence-archive/` (145 transactions on 15 Dec), checked offline by `scripts/evidence/verify.mjs` in CI |
 | Scope too big for 15 days | All planned pieces built by 15 Dec; the remaining days are for review and fixes. Never cut: Home, Try the attack, evidence. |
 | Unclear rules on testnet-only entries | The rules allow testnet ("runs on Stellar testnet or mainnet") |
 
@@ -263,3 +263,4 @@ Ticked only where verified; status 15 Dec.
 | 15 Dec 2026 | Testnet reset schedule checked on Stellar's networks page: none left in 2026, none announced for 2027, two weeks' notice. Master plan brought in line with the code (sections 1, 3, 4, 5, 7, 8, 9, 10, 11) | Founder |
 | 15 Dec 2026 | Evidence archive (founder approved): all 133 transactions cited in EVIDENCE.md saved with signed envelope, result and full effects (`docs/evidence-archive/`); `verify.mjs` recomputes each hash and checks each signature and result offline (133 of 133; a tampered copy fails); new CI job runs it | Founder |
 | 15 Dec 2026 | Website live on Vercel (free plan): https://crosscheck-five-flame.vercel.app, built from `web/` on every push to main; all six pages checked live, security headers and agent files served. CI actions moved to Node 24 versions | Founder |
+| 15 Dec 2026 | Launch wizard completed (Phase 2): choose assets (tUSDC, tBTC, tXLM), sources, maximum ages, band, minimum, collateral factor and timelock within fixed limits; live preview of each verdict by Crosscheck's rule ported to TypeScript (`web/src/lib/verdict.ts`, 15 contract test cases in CI, and an exact live match with v3's `check`). Run end to end on testnet with custom choices; settings read back from the ledger (EVIDENCE) | Founder |

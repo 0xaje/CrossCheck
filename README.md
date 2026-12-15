@@ -113,7 +113,7 @@ stellar contract invoke --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K
 **Check the evidence archive** (works offline, and after a testnet reset): every cited transaction's signed envelope and result are in [`docs/evidence-archive/`](docs/evidence-archive/README.md).
 
 ```bash
-cd scripts/evidence && npm ci && node verify.mjs   # 133 of 133 transactions verified
+cd scripts/evidence && npm ci && node verify.mjs   # every archived transaction verified (145 on 15 Dec)
 ```
 
 **TypeScript** (Node 22.18+):

@@ -45,13 +45,16 @@ export const EVIDENCE: EvGroup[] = [
   },
   {
     title: "A protected pool, launched from the website",
-    note: "15 Dec 2026, 10:46–10:47 UTC. A fresh account ran the Launch a protected pool page: its own Crosscheck (same code as v3), then a Blend v2 pool priced by it, opened and active.",
+    note: "15 Dec 2026, 10:46–10:47 UTC. A fresh account ran the Launch a protected pool page: its own Crosscheck (same code as v3), then a Blend v2 pool priced by it, opened and active. At 14:40–14:43 UTC another fresh account did the same with its own choices of assets and settings, read back from the ledger.",
     items: [
       { hash: "dabb01a82a5b995fc59da2e35cf0918002223054ad78c41d79c991798242b952", what: "Deployed its own Crosscheck from the installed v3 code", expect: "success" },
       { hash: "d3dc10b5296f6d484a99cc7d9d3273d1835cfca302a0b5e4d4e0580f03dfae95", what: "Blend's pool factory created a pool whose oracle is that Crosscheck", expect: "success" },
       { hash: "3cbaf37361d582485e37c0b0a6ae2b906046c9c0b60510cc8057d078c08887a9", what: "tBTC listed as a reserve (tUSDC the same way)", expect: "success" },
       { hash: "76753fb5980f70a8f6c57fa7a1922e5e4f207bac6db9865eed27c8bbedc346c9", what: "50,000 LP tokens deposited as the pool's backstop", expect: "success" },
       { hash: "126b2e78550890a3807ed6114625560ab059f2a386ac7ff7cb9e53a5823e1ce8", what: "Blend set the pool to active", expect: "success" },
+      { hash: "afb18698a5fe2465371b6359cb9b62e5dd1958435eb8e3236f75574bc8b8cf90", what: "With chosen settings: a Crosscheck for tUSDC, tBTC and tXLM, tBTC band 1%, timelock 6 h", expect: "success" },
+      { hash: "ff79bc0062c87d00db1133376eed366cd82d0d97ea15dfa65d40b17b92992316", what: "tUSDC listed at the chosen 90% collateral factor", expect: "success" },
+      { hash: "f90b2188de66d9b0f781b492acd13f500520c209ec0eecc9f716ea2ebc4fe8b3", what: "That three-asset pool set to active", expect: "success" },
     ],
   },
   {

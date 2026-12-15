@@ -11,13 +11,13 @@ Stellar testnet is reset a few times a year ([Stellar's networks page](https://d
 | `result_xdr` | The network's result: success, or the failure code |
 | `result_meta_xdr` | The full effects, from Stellar RPC: for contract calls, the return value (for `refresh`, Crosscheck's verdict and every source's reading) and the events |
 
-Archived on 15 Dec 2026: **133 transactions**, all with their full effects. Five other 64-character hashes in `EVIDENCE.md` are contract code (WASM) hashes, not transactions; they are listed under `not_transactions`.
+Archived on 15 Dec 2026: **145 transactions**, all with their full effects. Five other 64-character hashes in `EVIDENCE.md` are contract code (WASM) hashes, not transactions; they are listed under `not_transactions`.
 
 ## Check it yourself, with no network
 
 ```bash
 cd scripts/evidence && npm ci && node verify.mjs
-# 133 of 133 transactions verified: hash, signatures and result
+# 145 of 145 transactions verified: hash, signatures and result
 ```
 
 For every transaction, `verify.mjs`:
