@@ -29,6 +29,12 @@ The admin can only:
 
 The admin **cannot** set a price, skip the timelock, change the timelock length, change the decimals or base, or upgrade the contract. There is no upgrade function: the code is fixed once deployed.
 
+## Off-chain tools
+
+- **Website:** holds no keys. Every transaction is built in the page and signed in the visitor's own wallet, which shows it first. Reads are simulations. Responses carry `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a referrer policy.
+- **MCP server** (`packages/crosscheck-mcp`): holds no keys and has no tool that signs or sends; every tool is a simulated read, marked read-only. Inputs are validated before any call.
+- **Repository:** CI scans every commit for secrets (gitleaks, with a rule for Stellar secret seeds).
+
 ## Known limits (stated openly)
 
 - **A majority that is wrong the same way wins.** If two of three sources report the same bad price, Crosscheck agrees with them. Independent sources make this much harder, not impossible.

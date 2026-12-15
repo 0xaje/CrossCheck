@@ -106,6 +106,24 @@ jobs:
       - run: npm ci
       - run: node verify.mjs
 
+  client:
+    name: TypeScript client example runs live
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/crosscheck-client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/crosscheck-client/package-lock.json
+      - run: npm ci
+      # Reads the live verdict for BTC and ETH from testnet (simulated: nothing signed or sent).
+      - run: npm run example -- BTC
+      - run: npm run example -- ETH
+
   mcp:
     name: MCP server answers live
     runs-on: ubuntu-24.04

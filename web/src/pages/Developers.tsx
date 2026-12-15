@@ -3,7 +3,7 @@
 // copied in at build time (web/scripts/copy-agent-docs.mjs). The Rust example was compiled against soroban-sdk 30.0.0.
 import { useEffect, useState } from "react";
 import CodeWindow from "../components/CodeWindow";
-import { C, REPO, explorerContract } from "../lib/config";
+import { C, CONTRACT_TESTS, REPO, explorerContract } from "../lib/config";
 import llms from "../generated/llms.txt?raw";
 import skill from "../generated/skill.md?raw";
 import changelog from "../generated/CHANGELOG.md?raw";
@@ -387,7 +387,7 @@ export default function Developers() {
             </ul>
             <div className="note warn">
               <b>Testnet only. Not audited.</b> The threat model and how to report a problem are in{" "}
-              <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">SECURITY.md</a>. Tests: 55 in the workspace (unit, property and
+              <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">SECURITY.md</a>. Tests: {CONTRACT_TESTS} in the workspace (unit, property and
               attacks on Blend v2's own release contracts), a coverage-guided fuzz target, and a byte-for-byte rebuild check, all in CI.
             </div>
           </Section>
