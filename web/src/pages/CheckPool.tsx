@@ -27,7 +27,7 @@ export default function CheckPool() {
     if (!/^C[A-Z2-7]{55}$/.test(id)) { setErr("That isn't a contract address (it should start with C and be 56 characters)."); return; }
     setNet(n); setInput(id); setErr(null); setReport(null); setBusy("Starting");
     window.history.replaceState(null, "", `#/check?net=${n}&pool=${id}`);
-    try { setReport(await checkPool(n, id, setBusy)); }
+    try { setReport(await checkPool(n, id, setBusy, setReport)); }
     catch (e) { setErr(`Couldn't read a Blend pool at that address on ${n}. ${String((e as Error).message ?? e).slice(0, 140)}`); }
     finally { setBusy(null); }
   };
@@ -68,7 +68,7 @@ export default function CheckPool() {
         </form>
       </div>
 
-      {busy && <div className="note small" style={{ marginTop: 16 }}><span className="spin" /> {busy}… (each asset is read from several sources)</div>}
+      {busy && <div className="note small" style={{ marginTop: 16 }} role="status"><span className="spin" /> {busy}…{report && !report.complete ? ` ${report.assets.length} of ${report.assetCount} read` : " (each asset is read from several sources)"}</div>}
       {err && <div className="note no small" style={{ marginTop: 16 }}>{err}</div>}
       {report && <Report r={report} title={preset?.name ?? "Blend pool"} />}
 
@@ -110,10 +110,10 @@ function Report({ r, title }: { r: PoolReport; title: string }) {
           </div>
         </div>
         <div className="grid g3" style={{ marginTop: 20 }}>
-          <div className={`side ${single ? "bad" : "good"}`}>
+          <div className={`side ${!r.complete ? "" : single ? "bad" : "good"}`}>
             <div className="faint tiny">PRICE SOURCES</div>
-            <div className="stat"><div className="v" style={{ color: single ? "var(--refuse)" : "var(--agree)" }}>{single ? `${single} of ${r.assets.length}` : `${r.assets.length} of ${r.assets.length}`}</div></div>
-            <div className="muted small">{single ? "assets priced by a single source" : "assets crosschecked by several sources"}</div>
+            <div className="stat"><div className="v" style={{ color: !r.complete ? undefined : single ? "var(--refuse)" : "var(--agree)" }}>{!r.complete ? "…" : single ? `${single} of ${r.assets.length}` : `${r.assets.length} of ${r.assets.length}`}</div></div>
+            <div className="muted small">{!r.complete ? `reading ${r.assetCount} assets` : single ? "assets priced by a single source" : "assets crosschecked by several sources"}</div>
           </div>
           <div className="side">
             <div className="faint tiny">PRICE CONTRACT</div>
@@ -127,13 +127,16 @@ function Report({ r, title }: { r: PoolReport; title: string }) {
           </div>
           <div className="side">
             <div className="faint tiny">USED AS COLLATERAL</div>
-            <div className="stat"><div className="v">{collateral.length}</div></div>
+            <div className="stat"><div className="v">{r.complete ? collateral.length : "…"}</div></div>
             <div className="muted small">{collateral.map((a) => a.symbol).join(", ") || "none"}{lost.length ? ` · lenders' share value below 1.0 in ${lost.map((a) => a.symbol).join(", ")}` : ""}</div>
           </div>
         </div>
       </div>
       <div className="stack" style={{ marginTop: 16 }}>
         {r.assets.map((a) => <AssetCard key={a.address} a={a} net={r.net} />)}
+        {Array.from({ length: r.assetCount - r.assets.length }, (_, i) => (
+          <div key={`wait-${i}`} className="panel pad faint small" aria-hidden="true"><span className="spin" /> Reading an asset from its sources…</div>
+        ))}
       </div>
     </section>
   );

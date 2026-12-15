@@ -5,6 +5,8 @@ What changed, newest first. Contract versions are separate deployments on Stella
 ## Website and developer kit
 
 ### 15 Dec 2026
+- **Faster *Check a pool*:** independent reads go out together, each source's decimals are read once, a provider that refuses rests for 5 s while the others answer, and the pool appears at once with each asset filling in as it is read. Measured on the live site before (7.1 s for YieldBlox, about 4 s for the others) and locally after (1.6 to 3.3 s, six checks back to back); the verdicts for all 8 YieldBlox assets were identical before and after.
+- **Launch everything:** one button runs every remaining launch step in order, so you only approve the wallet requests (10 for two assets), with no clicks between them. It stops at once on an error or a rejected signature. The number of signatures is unchanged: each Soroban transaction makes one contract call, and Blend needs its steps as separate calls.
 - **Verified source:** the website reads each deployed contract's code hash from the ledger and compares it with the reproducible build of this repository: a badge on Home, a full table on Developers, and a line on *Check a pool* for any pool priced by Crosscheck. The MCP server's `check_pool` reports the same.
 - **Blend v2.1:** checked on mainnet; its pool, pool factory and backstop run the same code as v2, the code our tests use. Compatible, nothing to change.
 - **README:** a *Fastest way to judge* table at the top, and run steps for the MCP server.

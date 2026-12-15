@@ -22,16 +22,19 @@ export async function readOn<T = any>(net: Net, contract: string, fn: string, ar
   const n = NETS[net];
   const tx = new TransactionBuilder(new Account(n.readSource, "0"), { fee: "100", networkPassphrase: n.passphrase })
     .addOperation(Operation.invokeContractFunction({ contract, function: fn, args })).setTimeout(60).build();
-  // Public RPCs throttle bursts: at most 4 reads in flight, spread across providers, retried with a pause.
+  // Public RPCs throttle bursts: a few reads in flight, spread across providers; a provider that refuses rests for a few seconds.
   let lastErr: unknown;
   for (let attempt = 0; attempt < 6; attempt++) {
-    const u = n.rpc[(rr++ + attempt) % n.rpc.length];
-    await slot();
+    await slot(net);
+    const u = pickRpc(n.rpc);
+    let failed = false;
     try {
       // Plain JSON-RPC without browser credentials: mainnet providers allow any origin only for such requests.
       const res = await fetch(u, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "simulateTransaction", params: { transaction: tx.toXDR() } }),
+        // A provider that stalls is abandoned after 6 s; the retry goes to the next provider.
+        signal: AbortSignal.timeout(6000),
       });
       if (!res.ok) throw new Error(`RPC ${res.status}`);
       const j = await res.json();
@@ -39,15 +42,30 @@ export async function readOn<T = any>(net: Net, contract: string, fn: string, ar
       if (j.result?.error) throw new ContractErr(String(j.result.error).split("\n")[0]);
       const b64 = j.result?.results?.[0]?.xdr;
       return (b64 ? scValToNative(xdr.ScVal.fromXDR(b64, "base64")) : undefined) as T;
-    } catch (e) { if (e instanceof ContractErr) throw e; lastErr = e; await new Promise((r) => setTimeout(r, 400 * (attempt + 1))); }
-    finally { release(); }
+    } catch (e) { if (e instanceof ContractErr) throw e; lastErr = e; failed = true; resting.set(u, Date.now() + 5000); }
+    finally { release(net); }
+    // The pause happens after the slot is freed, so a refused read doesn't hold up the others.
+    if (failed) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
   }
   throw lastErr;
 }
-let rr = 0, inFlight = 0;
-const waiting: (() => void)[] = [];
-const slot = () => (inFlight < 4 ? (inFlight++, Promise.resolve()) : new Promise<void>((r) => waiting.push(() => { inFlight++; r(); })));
-const release = () => { inFlight--; waiting.shift()?.(); };
+let rr = 0;
+const resting = new Map<string, number>();
+/** The next provider in turn that isn't resting; if all are, the one that rests least. */
+function pickRpc(list: string[]) {
+  const t = Date.now();
+  for (let i = 0; i < list.length; i++) {
+    const u = list[(rr + i) % list.length];
+    if ((resting.get(u) ?? 0) <= t) { rr += i + 1; return u; }
+  }
+  return [...list].sort((a, b) => (resting.get(a) ?? 0) - (resting.get(b) ?? 0))[0];
+}
+// Reads in flight at once, per network: 3 per mainnet provider (3 providers), 4 on the single testnet RPC.
+const LIMIT: Record<Net, number> = { mainnet: 9, testnet: 4 };
+const inFlight: Record<Net, number> = { mainnet: 0, testnet: 0 };
+const waiting: Record<Net, (() => void)[]> = { mainnet: [], testnet: [] };
+const slot = (net: Net) => (inFlight[net] < LIMIT[net] ? (inFlight[net]++, Promise.resolve()) : new Promise<void>((r) => waiting[net].push(() => { inFlight[net]++; r(); })));
+const release = (net: Net) => { inFlight[net]--; waiting[net].shift()?.(); };
 class ContractErr extends Error {}
 const tryRead = async <T,>(net: Net, c: string, fn: string, args: xdr.ScVal[] = []) => { try { return await readOn<T>(net, c, fn, args); } catch { return undefined; } };
 
@@ -101,16 +119,26 @@ export type PoolReport = {
   /** The price contract's code hash on the ledger, and which of this repository's reproducible builds it is (if any). */
   oracleCode: { hash: string | null; build: string | null };
   oracleDecimals: number; base: string; maxAge: number | null; assets: AssetRow[]; readAt: Date;
+  /** How many assets the pool lists, and whether all of them have been read (partial reports arrive while reading). */
+  assetCount: number; complete: boolean;
 };
 
 const now = () => Date.now() / 1000;
+
+// A source's decimals never change: read once per source, not once per asset.
+const decCache = new Map<string, Promise<number | undefined>>();
+const decimalsOf = (net: Net, c: string) => {
+  const k = `${net}:${c}`;
+  if (!decCache.has(k)) decCache.set(k, tryRead<number>(net, c, "decimals").then((d) => { if (d === undefined) decCache.delete(k); return d; }));
+  return decCache.get(k)!;
+};
 
 /** How a source should be asked for an asset, and what it answers in USD. */
 async function quote(net: Net, source: string, asset: string, symbol: string, mine: boolean): Promise<Quote> {
   const k = KNOWN[source];
   const name = k?.name ?? `${source.slice(0, 6)}…`;
   const key = k?.key === "symbol" ? otherKey(symbol) : stellarKey(asset);
-  const [p, dec] = await Promise.all([tryRead<{ price: bigint; timestamp: bigint }>(net, source, "lastprice", [key]), tryRead<number>(net, source, "decimals")]);
+  const [p, dec] = await Promise.all([tryRead<{ price: bigint; timestamp: bigint }>(net, source, "lastprice", [key]), decimalsOf(net, source)]);
   if (!p || dec === undefined) return { source, name, usd: null, ts: 0, fresh: false, mine };
   const ts = Number(p.timestamp);
   return { source, name, usd: Number(p.price) / 10 ** dec, ts, fresh: now() - ts <= (k?.maxAge ?? 900), mine };
@@ -157,18 +185,20 @@ async function dexDepth(classic: string, amount: number, usdPrice: number) {
   return { sold: amount, got, slipPct: usdPrice > 0 ? (1 - got / (amount * usdPrice)) * 100 : 0 };
 }
 
-export async function checkPool(net: Net, pool: string, onProgress?: (msg: string) => void): Promise<PoolReport> {
+export async function checkPool(net: Net, pool: string, onProgress?: (msg: string) => void, onPartial?: (r: PoolReport) => void): Promise<PoolReport> {
   onProgress?.("Reading the pool's settings");
-  const cfg = await readOn<{ oracle: string; status: number }>(net, pool, "get_config");
-  const list = await readOn<string[]>(net, pool, "get_reserve_list");
-  const name = (await tryRead<string>(net, pool, "name")) ?? "Blend pool";
-  const oracle = cfg.oracle;
-  const [oDec, base, maxAge, oracles, assetCfgs] = await Promise.all([
-    tryRead<number>(net, oracle, "decimals"), tryRead<[string, string]>(net, oracle, "base"), tryRead<bigint>(net, oracle, "max_age"),
-    tryRead<{ address: string; index: number }[]>(net, oracle, "oracles"), tryRead<Map<unknown, { oracle_index: number }> | Record<string, { oracle_index: number }>>(net, oracle, "asset_configs"),
+  // Independent reads go out together.
+  const [cfg, list, poolName] = await Promise.all([
+    readOn<{ oracle: string; status: number }>(net, pool, "get_config"), readOn<string[]>(net, pool, "get_reserve_list"), tryRead<string>(net, pool, "name"),
   ]);
-  const oracleHash = await onchainWasmHash(NETS[net].rpc[0], oracle);
-  const isCrosscheck = buildOf(oracleHash) === "crosscheck" || oracle === C.crosscheck || oracle === C.demoCrosscheck || !!(await tryRead(net, oracle, "delay"));
+  const name = poolName ?? "Blend pool";
+  const oracle = cfg.oracle;
+  const [oDec, base, maxAge, oracles, assetCfgs, oracleHash, delay] = await Promise.all([
+    decimalsOf(net, oracle), tryRead<[string, string]>(net, oracle, "base"), tryRead<bigint>(net, oracle, "max_age"),
+    tryRead<{ address: string; index: number }[]>(net, oracle, "oracles"), tryRead<Map<unknown, { oracle_index: number }> | Record<string, { oracle_index: number }>>(net, oracle, "asset_configs"),
+    onchainWasmHash(NETS[net].rpc[0], oracle), tryRead(net, oracle, "delay"),
+  ]);
+  const isCrosscheck = buildOf(oracleHash) === "crosscheck" || oracle === C.crosscheck || oracle === C.demoCrosscheck || delay !== undefined;
   const kind: PoolReport["oracleKind"] = isCrosscheck ? "crosscheck" : oracles ? "aggregator" : "single";
   const cfgFor = (a: string) => {
     if (!assetCfgs) return undefined;
@@ -177,7 +207,19 @@ export async function checkPool(net: Net, pool: string, onProgress?: (msg: strin
   };
 
   onProgress?.(`Checking ${list.length} assets`);
-  const assets: AssetRow[] = await Promise.all(list.map(async (a): Promise<AssetRow> => {
+  const head = {
+    net, id: pool, name, status: cfg.status, oracle, oracleKind: kind, oracleCode: { hash: oracleHash, build: buildOf(oracleHash) }, oracleDecimals: oDec ?? 0,
+    base: base ? (base[0] === "Other" ? String(base[1]) : base[1] === "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" ? "USDC" : String(base[1]).slice(0, 6)) : "?",
+    maxAge: maxAge !== undefined ? Number(maxAge) : null, assetCount: list.length,
+  };
+  // Show the pool at once, then each asset as soon as it is read (in the pool's own order).
+  const done: (AssetRow | undefined)[] = list.map(() => undefined);
+  const emit = () => onPartial?.({ ...head, assets: done.filter((x): x is AssetRow => !!x), readAt: new Date(), complete: false });
+  emit();
+  const assets: AssetRow[] = await Promise.all(list.map((a, i) => readAsset(a).then((row) => { done[i] = row; emit(); return row; })));
+  return { ...head, assets, readAt: new Date(), complete: true };
+
+  async function readAsset(a: string): Promise<AssetRow> {
     const [reserve, symbol, sacName] = await Promise.all([
       readOn<any>(net, pool, "get_reserve", [ad(a)]), tryRead<string>(net, a, "symbol"), tryRead<string>(net, a, "name"),
     ]);
@@ -208,8 +250,8 @@ export async function checkPool(net: Net, pool: string, onProgress?: (msg: strin
       quotes = await Promise.all([quote(net, src, a, sy, true), ...extra.map((s) => quote(net, s, a, sy, false))]);
       // On testnet, our own Crosscheck gives the second opinion where it prices the same token.
       if (net === "testnet") {
-        for (const cc of [C.crosscheck, C.demoCrosscheck]) {
-          const chk = await tryRead<{ readings: { oracle: string; price: bigint; timestamp: bigint; status: number }[] }>(net, cc, "check", [stellarKey(a)]);
+        const checks = await Promise.all([C.crosscheck, C.demoCrosscheck].map((cc) => tryRead<{ readings: { oracle: string; price: bigint; timestamp: bigint; status: number }[] }>(net, cc, "check", [stellarKey(a)])));
+        for (const chk of checks) {
           for (const r of chk?.readings ?? []) if (r.oracle !== src && !quotes.some((q) => q.source === r.oracle))
             quotes.push({ source: r.oracle, name: KNOWN[r.oracle]?.name ?? r.oracle.slice(0, 6), usd: r.price > 0n ? Number(r.price) / 1e7 : null, ts: Number(r.timestamp), fresh: r.status === 0 || r.status === 4, mine: false });
         }
@@ -230,10 +272,5 @@ export async function checkPool(net: Net, pool: string, onProgress?: (msg: strin
       address: a, symbol: sy, classic: sacName ?? null, decimals: dec, cFactor: reserve.config.c_factor / 1e7, supplied, borrowed, bRate,
       poolPrice, poolPriceTs: pp ? Number(pp.timestamp) : 0, sources, crosschecked: sources.length >= 2, quotes, verdict, spreadPct, depth,
     };
-  }));
-  return {
-    net, id: pool, name, status: cfg.status, oracle, oracleKind: kind, oracleCode: { hash: oracleHash, build: buildOf(oracleHash) }, oracleDecimals: oDec ?? 0,
-    base: base ? (base[0] === "Other" ? String(base[1]) : base[1] === "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" ? "USDC" : String(base[1]).slice(0, 6)) : "?",
-    maxAge: maxAge !== undefined ? Number(maxAge) : null, assets, readAt: new Date(),
-  };
+  }
 }

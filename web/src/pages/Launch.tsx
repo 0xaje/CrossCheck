@@ -1,6 +1,6 @@
 // Launch a protected pool: the visitor deploys their own Crosscheck and a Blend v2 pool priced by it, from their own wallet.
 // Every step is a real testnet transaction they sign. Nothing is deployed for them and no key ever leaves their wallet.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import LaunchPlanner from "../components/LaunchPlanner";
 import { type AssetPlan, type Plan, catalog, chosenAssets, chosenSources, fmtSecs, legacyPlan, problems, SOURCES, suggestedPlan } from "../lib/launchPlan";
 import { Address, Operation, nativeToScVal, xdr } from "@stellar/stellar-sdk";
@@ -57,6 +57,9 @@ export default function Launch() {
   const [live, setLive] = useState<Live | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // "Launch everything": run each remaining step as soon as the last one is confirmed on the ledger.
+  const [auto, setAuto] = useState(false);
+  const fired = useRef<Set<string>>(new Set());
   const [now, setNow] = useState(Date.now() / 1000);
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { const s = load(address); setSaved(s); if (s.draft) setDraftLocal(s.draft); }, [address]);
@@ -100,8 +103,9 @@ export default function Launch() {
         save({ ...cur, ...r.patch, logs });
         if (r.sent?.status === "FAILED") throw new Error("The network recorded this transaction as failed. Open it on the explorer to see why.");
       }
-    } catch (e) { setError(String((e as Error).message ?? e).replace(/^Error: /, "")); }
-    finally { setBusy(null); refresh(); }
+    } catch (e) { setError(String((e as Error).message ?? e).replace(/^Error: /, "")); setAuto(false); }
+    // Read the ledger back before the next step may start, so "done" is never judged on stale state.
+    finally { await refresh().catch(() => undefined); setBusy(null); }
   };
 
   const { crosscheck, pool } = saved;
@@ -202,6 +206,20 @@ export default function Launch() {
   ];
   const activeIdx = steps.findIndex((s) => !s.done);
   const allDone = activeIdx === -1;
+  const remaining = steps.slice(Math.max(activeIdx, 0)).filter((s) => !s.done);
+  // Signatures left: one per step, two for each reserve and for opening (minus any half already done).
+  const sigsLeft = allDone ? 0 : remaining.reduce((n, s) => n + (s.key === "fund" ? 0
+    : s.key.startsWith("reserve:") ? (saved.logs[`queue:${s.key.slice(8)}`] ? 1 : 2)
+    : s.key === "open" ? (saved.logs["status:3"] || live?.status === 3 ? 1 : 2) : 1), 0);
+  useEffect(() => {
+    if (!auto || busy || !address || !live) return; // wait for the first ledger read
+    if (allDone) { setAuto(false); return; }
+    const s = steps[activeIdx];
+    if (s.blocked) { setAuto(false); setError(`Stopped before "${s.title}": it can't run yet (see the step).`); return; }
+    if (fired.current.has(s.key)) { setAuto(false); setError(`"${s.title}" was sent but isn't complete on the ledger yet. Check the step, then continue.`); return; }
+    fired.current.add(s.key);
+    s.act();
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="wrap">
@@ -234,6 +252,19 @@ export default function Launch() {
           </div>
           {wrongNetwork && <div className="pad"><div className="note warn">Your wallet is not on Testnet. Switch it to Testnet, then reconnect.</div></div>}
           {error && <div className="pad" style={{ paddingBottom: 0 }}><div className="note no small" role="alert">{error}</div></div>}
+          {address && !allDone && !wrongNetwork && (
+            <div className="pad row spread" style={{ borderBottom: "1px solid var(--line)", gap: 12 }}>
+              <span className="small muted" role="status">
+                {auto
+                  ? <>Launching: approve each request in your wallet as it appears. <b>{sigsLeft}</b> signature{sigsLeft === 1 ? "" : "s"} to go.</>
+                  : <>Run every remaining step in one go: you only approve <b>{sigsLeft}</b> wallet request{sigsLeft === 1 ? "" : "s"}, with no clicks between them. It stops at once on any error or rejection.</>}
+              </span>
+              {auto
+                ? <button className="btn small ghost" onClick={() => setAuto(false)}>Stop after this step</button>
+                : <button className="btn primary small" disabled={!!busy || planProblems.length > 0}
+                    onClick={() => { fired.current = new Set(); setError(null); setAuto(true); }}>Launch everything</button>}
+            </div>
+          )}
           <div className="steps">
             {steps.map((s, i) => {
               const l = saved.logs[s.key];

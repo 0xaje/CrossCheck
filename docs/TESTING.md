@@ -119,6 +119,23 @@ The pool is the contract that asks the oracle for prices, and it is byte for byt
 
 On the website the badge reads *7 of 7*. *Check a pool* shows "Verified source" for our pool, "an earlier Crosscheck version" for the v2 pool, and nothing for the single-source demo pool or YieldBlox (mainnet). The MCP server's `check_pool` gives the same answers (9 of 9 live checks, plus a check that its built-in hash equals `wasm-hashes.txt`).
 
+### Check a pool speed (15 Dec)
+
+Timed in the browser from the click until every asset was read.
+
+| Pool | Live site before | Local build after |
+|---|---|---|
+| YieldBlox (mainnet, 8 assets) | 7.1 s, 7.2 s | 2.4 to 3.3 s (4 runs back to back) |
+| Fixed (mainnet) | 3.9 s | 1.6 to 2.4 s |
+| Crosschecked (ours, testnet) | 4.4 s | 2.5 to 2.6 s |
+| Single source (demo, testnet) | 4.1 s | 3.0 to 3.2 s |
+
+The pool's settings now show after about 1 s. Two mainnet providers refuse bursts (seen as CORS errors, as their refusals carry no CORS header); with the 5-second rest those reads move to another provider: 0 to 2 refusals per check, no failed check. The verdict for each of the 8 YieldBlox assets matched the live (old) version.
+
+### Launch everything (15 Dec)
+
+Type-checked and built; the page loads with no errors. **Not run end to end**: it needs a wallet that signs, which only you can do. The real-wallet run of *Launch a pool* covers it.
+
 ## Not tested
 
 - **Signing with a real wallet extension** (Freighter and others) on *Try the attack* and *Launch a pool*. The flows were run with a test key in the same code path; a run with a real wallet is the founder's to do.
