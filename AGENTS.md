@@ -46,6 +46,7 @@ web/                         website (Vite + React + TypeScript, Stellar Wallets
                              addresses in web/src/lib/config.ts must match deployments/testnet.env
 deployments/testnet.env      live contract IDs (public addresses only)
 docs/EVIDENCE.md             every tx hash, contract ID and measurement backing a claim
+docs/evidence-archive/       every cited transaction (signed envelope, result, effects); re-run scripts/evidence/archive.mjs after adding evidence
 MASTER_PLAN.md               product, plan, decisions, change log
 ```
 

@@ -2,6 +2,12 @@
   "name": "crosscheck-evidence-tools",
   "private": true,
   "type": "module",
-  "description": "Build Soroban transactions without the simulate-first step, so refused calls are recorded on the ledger as failed transactions with their reason.",
-  "dependencies": { "@stellar/stellar-sdk": "17.5.0" }
+  "description": "Evidence tools: build Soroban transactions so refused calls are recorded on the ledger as failed transactions; archive every cited transaction and verify the archive offline.",
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "scripts": {
+    "archive": "node archive.mjs",
+    "verify": "node verify.mjs"
+  }
 }

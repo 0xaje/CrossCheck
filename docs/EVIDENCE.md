@@ -5,6 +5,7 @@ Every claim Crosscheck makes should be checkable here. All items are on **Stella
 - **Transactions:** open them on [stellar.expert](https://stellar.expert/explorer/testnet) or [Stellar Lab](https://lab.stellar.org).
 - **Times:** UTC.
 - **Upkeep:** new evidence is added when it happens; nothing is ever edited to look better.
+- **Kept after a testnet reset.** Every transaction cited here is archived, signed envelope and full result, in [`docs/evidence-archive/`](evidence-archive/README.md); `node scripts/evidence/verify.mjs` checks the hashes and signatures with no network.
 - **On-chain only.** Every claim here is a transaction or a ledger entry anyone can look up. Where Crosscheck's verdict matters, it is recorded with a `refresh` transaction, whose return value (the full verdict and every source's reading) is stored with the transaction. Results of `cargo test` are listed separately as tests.
 
 ## Crosscheck v3 (current, 15 Dec 2026)

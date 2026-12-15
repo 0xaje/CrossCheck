@@ -59,7 +59,7 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 | Attack replay | On testnet: the demo price was moved 100×; Crosscheck outvoted it, so the Crosschecked pool refused the 3,000 tUSDC borrow (a **failed transaction on the ledger**, Blend error #1205) and still lent honestly during the attack; the single-source pool lent 3,000 against about $59 of collateral |
 | Website (`web/`) | **Home** (live verdict ticket, read every 20 s), **Try the attack** (replay with your own wallet), **Check a pool** (any Blend v2 pool, mainnet read-only or testnet), **Launch a protected pool** (your own Crosscheck and Blend pool, from your wallet), **Evidence** (every linked transaction checked against the ledger on load), **Integrate** |
 | Developer kit | [`packages/crosscheck-client`](packages/crosscheck-client): a typed client generated from the deployed contract, with a runnable example; [`llms.txt`](llms.txt) and [`skill.md`](skill.md) for AI agents |
-| Reproducible builds and CI | `stellar contract build` reproduces the deployed code byte for byte ([`deployments/wasm-hashes.txt`](deployments/wasm-hashes.txt)); [CI](.github/workflows/ci.yml) runs every test, rebuilds and compares the hashes on Linux, fuzzes for 5 minutes and builds the website |
+| Reproducible builds and CI | `stellar contract build` reproduces the deployed code byte for byte ([`deployments/wasm-hashes.txt`](deployments/wasm-hashes.txt)); [CI](.github/workflows/ci.yml) runs every test, rebuilds and compares the hashes on Linux, fuzzes for 5 minutes, builds the website and verifies the evidence archive |
 | Stellar Registry | `unverified/crosscheck` on testnet, pointing at v3 |
 
 **What's not real money:**
@@ -106,6 +106,12 @@ cd contracts/crosscheck/fuzz && cargo +nightly fuzz run verdict   # coverage-gui
 stellar contract invoke --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2 \
   --source-account GC5GYMBRBSFQD3E2JAAWZD4T4KHRTAY3RQDTAJEV2JDSXWLSHEHKQYUR \
   --network testnet --send no -- check --asset '{"Other":"BTC"}'
+```
+
+**Check the evidence archive** (works offline, and after a testnet reset): every cited transaction's signed envelope and result are in [`docs/evidence-archive/`](docs/evidence-archive/README.md).
+
+```bash
+cd scripts/evidence && npm ci && node verify.mjs   # 133 of 133 transactions verified
 ```
 
 **TypeScript** (Node 22.18+):
