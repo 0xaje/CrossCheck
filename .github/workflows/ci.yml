@@ -29,7 +29,13 @@ jobs:
             ~/.cargo/git
             target
           key: cargo-test-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - run: cargo test --workspace --locked
+      - name: Run every test; the website's test count must match
+        run: |
+          cargo test --workspace --locked 2>&1 | tee test.log
+          ran=$(grep -oE '^test result: ok\. [0-9]+ passed' test.log | awk '{s+=$4} END {print s}')
+          shown=$(grep -oE 'CONTRACT_TESTS = [0-9]+' web/src/lib/config.ts | grep -oE '[0-9]+')
+          echo "tests passed: $ran; website shows: $shown"
+          test "$ran" = "$shown"
 
   reproducible:
     name: Rebuild matches testnet

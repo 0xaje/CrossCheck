@@ -66,3 +66,6 @@ export const explorerTx = (h: string) => `https://stellar.expert/explorer/testne
 export const explorerContract = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 export const explorerAccount = (id: string) => `https://stellar.expert/explorer/testnet/account/${id}`;
 export const REPO = "https://github.com/0xaje/CrossCheck";
+
+/** Contract tests in the workspace. CI fails if `cargo test --workspace` passes a different number. */
+export const CONTRACT_TESTS = 55;

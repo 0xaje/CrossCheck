@@ -8,3 +8,4 @@ contracts/crosscheck/fuzz/artifacts/
 contracts/crosscheck/fuzz/coverage/
 web/public/llms.txt
 web/public/skill.md
+web/src/generated/
