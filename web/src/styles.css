@@ -59,8 +59,8 @@ p { margin: 0; }
 .top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 680; letter-spacing: -0.02em; font-size: 1.08rem; }
 .brand:hover { text-decoration: none; }
-.nav { display: flex; gap: 4px; flex: 1; }
-.nav a { color: var(--text-2); padding: 7px 12px; border-radius: 8px; font-size: 0.93rem; font-weight: 500; }
+.nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.nav a { white-space: nowrap; color: var(--text-2); padding: 7px 12px; border-radius: 8px; font-size: 0.93rem; font-weight: 500; }
 .nav a:hover { color: var(--text); background: var(--panel-2); text-decoration: none; }
 .nav a.on { color: var(--text); background: var(--panel-2); }
 .net { font-size: 0.75rem; color: var(--stale); border: 1px solid var(--stale-dim); background: var(--stale-dim); padding: 3px 9px; border-radius: 99px; font-weight: 600; white-space: nowrap; }

@@ -56,8 +56,8 @@ Crosscheck implements the part of the standard Stellar price-oracle interface (S
 | Attack replay | Runs in `cargo test`, and **on testnet**: a visitor moved the demo price 100×, the single-source demo pool lent 3,000 tUSDC against about $59 of collateral, and the Crosschecked demo pool refused. The refusal is a **failed transaction on the ledger** with its reason (`docs/EVIDENCE.md`) |
 | Evidence | Every claim in `docs/EVIDENCE.md` links to a testnet transaction: verdicts recorded with `refresh`, refusals recorded as failed transactions (timelock, attack, faucet) via `scripts/evidence/` |
 | Stellar Registry | Registered as `unverified/crosscheck` on testnet |
-| Website (`web/`) | Built, runs locally; not yet hosted. **Home** with a live view of all three sources (read from the ledger every 20 s), **Try the attack** (visitors replay it with their own wallet; the refused borrow is recorded on-chain as a failed transaction), **Evidence** (checks every linked transaction against the ledger on load), **Integrate** |
-| *Check a pool* web page | Planned |
+| Website (`web/`) | Built, runs locally; not yet hosted. **Home** with a live view of all three sources (read from the ledger every 20 s), **Try the attack** (visitors replay it with their own wallet; the refused borrow is recorded on-chain as a failed transaction), **Check a pool**, **Evidence** (checks every linked transaction against the ledger on load), **Integrate** |
+| *Check a pool* web page | Built. Reads any Blend v2 pool live (mainnet read-only, or testnet): where each asset's price comes from, second opinions from Reflector and RedStone, whether Crosscheck's rule would agree today, and how much the Stellar DEX could absorb. Nothing is signed |
 | Pool setup for admins | Planned |
 
 **What's mocked:**

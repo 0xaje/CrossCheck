@@ -4,12 +4,14 @@ import Home from "./pages/Home";
 import Attack from "./pages/Attack";
 import Evidence from "./pages/Evidence";
 import Integrate from "./pages/Integrate";
+import CheckPool from "./pages/CheckPool";
 import { REPO } from "./lib/config";
 import { connect, short, useWallet } from "./lib/wallet";
 
 const ROUTES: Record<string, { title: string; el: () => React.JSX.Element }> = {
   "": { title: "Home", el: Home },
   attack: { title: "Try the attack", el: Attack },
+  check: { title: "Check a pool", el: CheckPool },
   evidence: { title: "Evidence", el: Evidence },
   integrate: { title: "Integrate", el: Integrate },
 };

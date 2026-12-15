@@ -44,7 +44,7 @@ export default function Home() {
             <p className="muted" style={{ marginTop: 8 }}>RedStone still says $0.12. The sources are 98× apart, so Crosscheck returns no price. The pool can't value the collateral and refuses. No loan.</p>
           </div>
         </div>
-        <p className="faint small" style={{ marginTop: 12 }}>Both happened on testnet, with Blend's own pool contracts. <a href="#/evidence">See the transactions.</a></p>
+        <p className="faint small" style={{ marginTop: 12 }}>Both happened on testnet, with Blend's own pool contracts. <a href="#/evidence">See the transactions.</a> Want to know how a real pool is priced today? <a href="#/check">Check a pool</a>: it reads mainnet Blend pools live, read-only.</p>
       </section>
 
       <section className="wrap">

@@ -242,3 +242,8 @@ As of 14 Dec 2026 (soroban-sdk 30.0.0), `cargo test` passes **48 tests**: 37 in 
 - **Mainnet sources agreed:** RedStone and Reflector agreed within 0.22% on XLM, EURC, CETES, USTRY and TESOURO.
 
 These reads were simulations: nothing was signed or sent.
+
+**Mainnet Blend v2 pools, read by the *Check a pool* page** (15 Dec 2026, ~00:28 UTC; live reads, nothing sent). Pool IDs from Blend's own list ([blend-utils mainnet.contracts.json](https://github.com/blend-capital/blend-utils/blob/main/mainnet.contracts.json)); oracle IDs identified on Stellar's [oracle-providers page](https://developers.stellar.org/docs/data/oracles/oracle-providers):
+- **YieldBlox v2** `CCCCIQ…GYFS`: status 3 (on ice). Its price contract `CD74A3…MXXR` is a Blend oracle aggregator with **one** oracle, Reflector Stellar Mainnet DEX `CALI2B…LE6M`, so all 8 assets have a single source. XLM lenders' share value (b_rate) 0.4756; USDC 0.9923. AQUA and USDGLO have no second source among Reflector CEX/DEX and RedStone. Selling 1,000 USDGLO on the Stellar DEX returned about 498 USDC.
+- **Fixed v2** `CAJJZS…BXBD`: status 3. Aggregator `CCVTVW…OATS` with one oracle, Reflector External CEXs & DEXs `CAFJZQ…DLN`. 382M XLM supplied; selling 10% of it (38.2M XLM) on the Stellar DEX returned about 714k USDC (order books and classic pools only; Soroban AMMs and exchanges not included).
+- Today the independent sources agree on every asset they both list (XLM within 0.34%). The gap is structural: one source per asset, and thin DEX depth for some collateral.
