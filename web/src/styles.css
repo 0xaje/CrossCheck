@@ -645,3 +645,7 @@ a.src-badge:hover .src-badge-k { color: var(--ink); }
   background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.28);
 }
 @media (max-width: 760px) { .wallet-menu { left: 0; right: auto; } }
+/* Connected: shows the address; on hover or keyboard focus it reads "Disconnect". */
+.wallet-on .off { display: none; }
+.wallet-on:hover .addr, .wallet-on:focus-visible .addr { display: none; }
+.wallet-on:hover .off, .wallet-on:focus-visible .off { display: inline; }
