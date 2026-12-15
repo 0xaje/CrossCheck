@@ -2,7 +2,7 @@
 // and could the collateral actually be sold? Mainnet pools are read live; nothing is signed or sent.
 import { useEffect, useState } from "react";
 import { AssetRow, KNOWN, Net, PRESETS, PoolReport, STATUS, checkPool } from "../lib/pools";
-import { age } from "../components/SourceFlow";
+import { age } from "../lib/live";
 
 const explorer = (net: Net, kind: "contract", id: string) => `https://stellar.expert/explorer/${net === "mainnet" ? "public" : "testnet"}/${kind}/${id}`;
 const usd = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}k` : `$${n.toFixed(n < 10 ? 2 : 0)}`;
@@ -36,9 +36,9 @@ export default function CheckPool() {
   const preset = PRESETS.find((p) => p.id === report?.id);
   return (
     <div className="wrap">
-      <div className="hero" style={{ paddingBottom: 20 }}>
+      <div className="page-hero">
         <div className="eyebrow">Check a pool · read-only</div>
-        <h1 style={{ marginTop: 12, fontSize: "clamp(2rem,4vw,3rem)" }}>Where does your pool get its prices?</h1>
+        <h1>Where does your pool get its <em>prices?</em></h1>
         <p className="lead">
           Pick a Blend lending pool, or paste any Blend v2 pool address. We read where each asset's price comes from, ask independent sources
           for a second opinion, and measure how much collateral the Stellar DEX could actually absorb. Live from the ledger. Nothing is signed.
@@ -97,7 +97,7 @@ function Report({ r, title }: { r: PoolReport; title: string }) {
         <div className="row spread">
           <div>
             <div className="row" style={{ gap: 8 }}>
-              <h2 style={{ fontSize: "1.5rem" }}>{title}</h2>
+              <h2 style={{ fontSize: "2.2rem" }}>{title}</h2>
               <span className={`pill ${r.net === "mainnet" ? "warn" : "neutral"}`}>{r.net === "mainnet" ? "Mainnet · read-only" : "Testnet"}</span>
               <span className={`pill ${tone}`}>{label}</span>
             </div>

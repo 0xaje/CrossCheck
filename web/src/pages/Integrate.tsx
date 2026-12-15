@@ -30,9 +30,9 @@ stellar contract invoke --network testnet --source <admin> --id <Blend pool fact
 export default function Integrate() {
   return (
     <div className="wrap">
-      <div className="hero" style={{ paddingBottom: 20 }}>
+      <div className="page-hero">
         <div className="eyebrow">Use Crosscheck</div>
-        <h1 style={{ marginTop: 12, fontSize: "clamp(2rem,4vw,3rem)" }}>A drop-in price source</h1>
+        <h1>A drop-in <em>price source.</em></h1>
         <p className="lead">
           Crosscheck answers the standard oracle interface (SEP-40), so anything that reads one oracle can read Crosscheck instead:
           the pool gets the agreed median, or no price at all.

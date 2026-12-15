@@ -28,9 +28,9 @@ export default function Evidence() {
 
   return (
     <div className="wrap">
-      <div className="hero" style={{ paddingBottom: 20 }}>
+      <div className="page-hero">
         <div className="eyebrow">Evidence</div>
-        <h1 style={{ marginTop: 12, fontSize: "clamp(2rem,4vw,3rem)" }}>Every claim is a transaction</h1>
+        <h1>Every claim is a <em>transaction.</em></h1>
         <p className="lead">
           No mock-ups and no simulations behind a claim. Each line below links to a real testnet transaction, and this page checks it
           against the ledger right now. Refusals were sent anyway, so the network recorded them as failed, with the reason.

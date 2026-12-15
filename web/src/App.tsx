@@ -5,7 +5,8 @@ import Attack from "./pages/Attack";
 import Evidence from "./pages/Evidence";
 import Integrate from "./pages/Integrate";
 import CheckPool from "./pages/CheckPool";
-import { REPO } from "./lib/config";
+import { C, REPO, explorerContract } from "./lib/config";
+import { useLedger } from "./lib/live";
 import { connect, short, useWallet } from "./lib/wallet";
 
 const ROUTES: Record<string, { title: string; el: () => React.JSX.Element }> = {
@@ -17,53 +18,127 @@ const ROUTES: Record<string, { title: string; el: () => React.JSX.Element }> = {
 };
 const route = () => window.location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
 
-export function Logo({ size = 26 }: { size?: number }) {
+/** Our mark, "Overlap": three price sources, and the point where all three agree. */
+export function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--panel-2)" stroke="var(--line-2)" />
-      <path d="M6 9 L16 16 M6 16 L16 16 M6 23 L16 16" stroke="var(--agree)" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="16" cy="16" r="3.2" fill="var(--agree)" />
-      <path d="M19.5 16.5 l2.6 2.6 l5-6" fill="none" stroke="var(--text)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <g fill="none" stroke="var(--ink)" strokeWidth="1.7">
+        <circle cx="12.5" cy="13" r="6.5" /><circle cx="19.5" cy="13" r="6.5" /><circle cx="16" cy="19" r="6.5" />
+      </g>
+      <circle cx="16" cy="15" r="2.3" fill="var(--agree)" />
     </svg>
   );
 }
 
+type Theme = "dark" | "light";
+function useTheme(): [Theme, () => void] {
+  const [t, setT] = useState<Theme>(() => (localStorage.getItem("cc.theme") as Theme) || "dark");
+  useEffect(() => { document.documentElement.dataset.theme = t; localStorage.setItem("cc.theme", t); }, [t]);
+  return [t, () => setT((x) => (x === "dark" ? "light" : "dark"))];
+}
+
+/** Fades sections in as they scroll into view. Re-scans after every page change. */
+function useReveal(key: string) {
+  useEffect(() => {
+    const els = document.querySelectorAll<HTMLElement>(".reveal:not(.in)");
+    if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, [key]);
+}
+
 export default function App() {
   const [r, setR] = useState(route());
+  const [scrolled, setScrolled] = useState(false);
+  const [theme, toggleTheme] = useTheme();
   const { address } = useWallet();
+  const ledger = useLedger(8000);
   useEffect(() => {
     const on = () => { setR(route()); window.scrollTo(0, 0); };
+    const sc = () => setScrolled(window.scrollY > 8);
     window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+    window.addEventListener("scroll", sc, { passive: true });
+    return () => { window.removeEventListener("hashchange", on); window.removeEventListener("scroll", sc); };
   }, []);
   const page = ROUTES[r] ?? ROUTES[""];
   useEffect(() => { document.title = r ? `${page.title} · Crosscheck` : "Crosscheck: lending pools only lend when prices agree"; }, [r, page]);
+  useReveal(r);
   const Page = page.el;
 
   return (
     <>
-      <header className="top">
+      <header className={`top ${scrolled ? "scrolled" : ""}`}>
         <div className="wrap">
-          <a className="brand" href="#/"><Logo /> Crosscheck</a>
-          <nav className="nav">
-            {Object.entries(ROUTES).filter(([k]) => k).map(([k, v]) => (
-              <a key={k} href={`#/${k}`} className={r === k ? "on" : ""}>{v.title}</a>
-            ))}
-          </nav>
-          <span className="net hide-s">Testnet</span>
-          {address
-            ? <a className="btn small ghost mono hide-s" href="#/attack">{short(address)}</a>
-            : <button className="btn small hide-s" onClick={() => connect().catch(() => {})}>Connect</button>}
+          <a className="brand" href="#/"><Logo /> crosscheck</a>
+          <div className="nav-wrap">
+            <nav className="nav" aria-label="Main">
+              {Object.entries(ROUTES).filter(([k]) => k).map(([k, v]) => (
+                <a key={k} href={`#/${k}`} className={r === k ? "on" : ""} aria-current={r === k ? "page" : undefined}>{v.title}</a>
+              ))}
+              <span className="nav-ledger" title="Every number on this site is read live from Stellar testnet">
+                <i className="ping" />{ledger ? `testnet · ${ledger.toLocaleString()}` : "testnet"}
+              </span>
+            </nav>
+          </div>
+          <div className="top-right">
+            <button className="iconbtn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+              {theme === "dark"
+                ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+                : <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>}
+            </button>
+            {address
+              ? <a className="btn small ghost mono hide-s" href="#/attack">{short(address)}</a>
+              : <button className="btn small primary hide-s" onClick={() => connect().catch(() => {})}>Connect</button>}
+          </div>
         </div>
       </header>
+
       <main><Page /></main>
-      <footer>
-        <div className="wrap row spread">
-          <div className="row"><Logo size={20} /><span>Crosscheck · testnet, not audited</span></div>
-          <div className="row">
-            <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
-            <a href={`${REPO}/blob/main/docs/EVIDENCE.md`} target="_blank" rel="noreferrer">Evidence record</a>
-            <span>Built on Stellar</span>
+
+      <footer className="foot">
+        <div className="wrap">
+          <div className="foot-grid">
+            <div>
+              <a className="brand" href="#/"><Logo size={34} /> crosscheck</a>
+              <p style={{ marginTop: 16, maxWidth: 300 }}>Lending pools only lend when prices agree. A multi-source price check for Stellar lending pools.</p>
+            </div>
+            <div>
+              <h4>Product</h4>
+              <ul>
+                <li><a href="#/attack">Try the attack</a></li>
+                <li><a href="#/check">Check a pool</a></li>
+                <li><a href="#/evidence">Evidence</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Developers</h4>
+              <ul>
+                <li><a href="#/integrate">Integrate</a></li>
+                <li><a href={REPO} target="_blank" rel="noreferrer">Source on GitHub</a></li>
+                <li><a href={explorerContract(C.crosscheck)} target="_blank" rel="noreferrer">Contract on explorer</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Records</h4>
+              <ul>
+                <li><a href={`${REPO}/blob/main/docs/EVIDENCE.md`} target="_blank" rel="noreferrer">Evidence record</a></li>
+                <li><a href={`${REPO}/blob/main/README.md`} target="_blank" rel="noreferrer">README</a></li>
+                <li><span className="mono small">unverified/crosscheck</span></li>
+              </ul>
+            </div>
+          </div>
+          <div className="legal">
+            <p>Testnet only. Not audited. Test tokens have no value; nothing here is financial advice.
+              “Stellar” is a trademark of the Stellar Development Foundation. This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation.</p>
+            <div className="row"><span>Crosscheck · open source</span><span>Built on Stellar</span></div>
+          </div>
+        </div>
+        <div className="wrap">
+          <div className="tail" aria-label="Live ledger">
+            <span>*** end of record ***</span>
+            <b>{ledger ? `ledger ${ledger.toLocaleString()}` : "ledger …"}</b>
+            <span>read live from Stellar testnet · {new Date().toUTCString().slice(5, 22)} UTC</span>
           </div>
         </div>
       </footer>

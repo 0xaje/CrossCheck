@@ -2,7 +2,7 @@
 // Every step is a real transaction they sign. The refused borrow is sent anyway, so the ledger records the refusal.
 import { useCallback, useEffect, useState } from "react";
 import { xdr } from "@stellar/stellar-sdk";
-import SourceFlow from "../components/SourceFlow";
+import Ticket from "../components/Ticket";
 import { AssetKey, C, explorerAccount, explorerTx } from "../lib/config";
 import {
   REQ, Sent, accountInfo, addTrustlines, addr, assetArg, blendRequest, demoMoved, failureReason, fmtAmount, friendbot,
@@ -144,9 +144,9 @@ export default function Attack() {
 
   return (
     <div className="wrap">
-      <div className="hero" style={{ paddingBottom: 24 }}>
+      <div className="page-hero">
         <div className="eyebrow">Try the attack · demo on testnet</div>
-        <h1 style={{ marginTop: 12, fontSize: "clamp(2rem,4vw,3rem)" }}>Move the price. Watch who lends.</h1>
+        <h1>Move the price. <em>Watch who lends.</em></h1>
         <p className="lead">
           Two demo lending pools hold the same tokens. One trusts a single price feed; the other asks Crosscheck. You'll push the price 100× and
           try to borrow 3,000 tUSDC from both. Everything is a real testnet transaction signed in your wallet. Test tokens only, no real money.
@@ -200,7 +200,7 @@ export default function Attack() {
           </div>
         </div>
 
-        <div className="stack" style={{ position: "sticky", top: 84 }}>
+        <div className="stack" style={{ position: "sticky", top: 92, display: "grid", gap: 40 }}>
           <div className="panel pad">
             <div className="eyebrow" style={{ marginBottom: 12 }}>Your positions (read from the pools)</div>
             {address && live ? (
@@ -213,7 +213,7 @@ export default function Attack() {
               <p className="faint tiny" style={{ marginTop: 12 }}>Wallet: {fmtAmount(live.txlm)} tXLM · {fmtAmount(live.tusdc)} tUSDC · tXLM feed price ${live.xlmPrice ? (Number(live.xlmPrice) / 1e14).toFixed(4) : "…"}</p>
             )}
           </div>
-          <SourceFlow initial="txlm" compact />
+          <Ticket initial="txlm" only={["txlm"]} />
         </div>
       </div>
 
