@@ -55,6 +55,7 @@ Why the usual setup doesn't stop it:
 | Visible admin powers | Every source change waits out a timelock that anyone can see, admin hand-over takes two signatures, and there is no upgrade function. |
 | Verdicts on the record | `refresh` writes the verdict and every source's reading to the ledger as a transaction anyone can send. |
 | Check any pool | A read-only page shows where any Blend v2 pool's prices come from, mainnet or testnet, and how deep the DEX is for its collateral. |
+| Repay and withdraw | The demo runs the loan's whole cycle: deposit, borrow, repay with interest, withdraw the collateral. Run with a real wallet on 15 Dec 2026: both loans repaid, no debt left. |
 | Launch your own | From your wallet, deploy your own Crosscheck and a Blend pool priced by it, in one run of up to ten approvals. |
 | Verified source | The code hash of every deployed contract is read from the ledger and matched against a reproducible build of this repository. |
 
@@ -84,7 +85,7 @@ Crosscheck is built for Stellar because the pieces it needs are already here, an
 - **The pools that need it are here.** Blend v2 asks its oracle for a price on every borrow, withdrawal and liquidation. Crosscheck takes that oracle slot with no change to Blend; our tests run Blend's own release builds, whose code hashes match Blend's deployments, including v2.1 on mainnet.
 - **Several independent oracles are live.** Reflector, RedStone and Chainlink all publish prices on Stellar (listed on Stellar's [oracle providers page](https://developers.stellar.org/docs/data/oracles/oracle-providers)). A majority needs at least three independent sources, and Stellar has them.
 - **One standard price interface.** SEP-40 lets Reflector be read directly and RedStone and Chainlink through small adapters, and lets any SEP-40 reader use Crosscheck as if it were a single oracle.
-- **Checking every source is affordable.** A Blend borrow priced through three sources used 15.0 million CPU instructions against Soroban's limit of 400 million per transaction. The 20 transactions of our real-wallet run cost 3.76 test XLM in fees in total.
+- **Checking every source is affordable.** A Blend borrow priced through three sources used 15.0 million CPU instructions against Soroban's limit of 400 million per transaction. The 24 transactions of our real-wallet run cost 3.77 test XLM in fees in total.
 - **Fast settlement.** During that run, ledgers closed about every 5 seconds (22 ledgers in 110 s), so a ten-step pool launch took under two minutes.
 - **Code anyone can verify.** The Stellar CLI's reproducible builds, the code hash stored on the ledger and the Stellar Registry let anyone confirm which code is running.
 
@@ -158,6 +159,8 @@ More in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | Timelock: applying a source change early is refused (error #6) | failed, as claimed | [`c8b8d6d2…`](https://stellar.expert/explorer/testnet/tx/c8b8d6d28fcbbd127c88136644951fea6593d27b5fed06ff6fe10e07e9fc4cbe) |
 | Real wallet (Varial, new account): the 3,000 borrow refused at the agreed $0.1191 | failed, as claimed | [`527cd241…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) |
 | Real wallet: *Launch everything* ends with the new pool set to active | succeeded | [`ca51de97…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) |
+| Real wallet: the 3,000 tUSDC loan repaid with interest (3,000.0069 tUSDC; Blend refunded the 0.01% margin in the same transaction) | succeeded | [`1b1a18f3…`](https://stellar.expert/explorer/testnet/tx/1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9) |
+| Real wallet: the 500 tXLM collateral withdrawn; no debt or collateral left in either pool | succeeded | [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) |
 | Registered as `unverified/crosscheck` in the Stellar Registry | succeeded | [`9d45f65c…`](https://stellar.expert/explorer/testnet/tx/9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19) |
 
 All 170 cited transactions are archived with their signed envelopes and results, and `verify.mjs` checks them offline: [`docs/evidence-archive/`](docs/evidence-archive/README.md).
@@ -171,13 +174,13 @@ No wallet is needed for steps 1 to 5.
 3. **Open [Evidence](https://crosscheck-five-flame.vercel.app/#/evidence).** Every listed transaction is looked up on the ledger as the page loads; the header shows how many match.
 4. **Open [Developers, Verified source](https://crosscheck-five-flame.vercel.app/#/developers/verified).** Seven contracts, each with its code hash read from the ledger and matched to this repository's build.
 5. **Check the archive offline:** `cd scripts/evidence && npm ci && node verify.mjs` prints *170 of 170 transactions verified*.
-6. **Optional, with a wallet set to Testnet** (about 10 minutes): run [Try the attack](https://crosscheck-five-flame.vercel.app/#/attack). The 3,000 tUSDC borrow from the Crosschecked pool fails on the ledger; the single-source pool lends.
+6. **Optional, with a wallet set to Testnet** (about 10 minutes): run [Try the attack](https://crosscheck-five-flame.vercel.app/#/attack). The 3,000 tUSDC borrow from the Crosschecked pool fails on the ledger; the single-source pool lends. Then repay and withdraw: the loan closes cleanly and your collateral comes back.
 
 ## Engineering and quality
 
 - **Tests:** 55 contract tests pass (44 for Crosscheck, including 6 property tests of 300 random cases each and attacks run against Blend v2's own release contracts; 11 for the adapters, demo feed and faucet). The verdict rule is fuzzed for 5 minutes on every CI run. Details: [`docs/TESTING.md`](docs/TESTING.md).
 - **CI on every push:** 8 jobs: contract tests, a rebuild that must match the code on testnet byte for byte, fuzzing, the website build, the evidence archive, the TypeScript client and the MCP server run live, and a secret scan of the whole history (gitleaks).
-- **Real-wallet run:** on 15 Dec 2026, *Try the attack* and *Launch a pool* were run end to end on the live site with the Varial wallet from a new testnet account: 20 transactions, all as expected ([`docs/TESTING.md`](docs/TESTING.md#real-wallet-run-15-dec)).
+- **Real-wallet run:** on 15 Dec 2026, *Try the attack* and *Launch a pool* were run end to end on the live site with the Varial wallet from a new testnet account, then both loans were repaid and the collateral withdrawn: 24 transactions, all as expected ([`docs/TESTING.md`](docs/TESTING.md#real-wallet-run-15-dec)).
 - **Security:** threat model, admin powers and known limits in [`SECURITY.md`](SECURITY.md). No upgrade function; source changes are timelocked; no keys in the repository.
 - **Accessibility:** a skip link, focus moved to each page's heading, every control named, one heading per page; checked by keyboard and at 375, 768 and 1280 px.
 - **Evidence:** every claim is a transaction on the ledger, archived so it outlives a testnet reset; the archive is append-only.
