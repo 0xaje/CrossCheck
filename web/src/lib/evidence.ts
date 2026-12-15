@@ -54,6 +54,8 @@ export const EVIDENCE: EvGroup[] = [
       { hash: "894e2bdb4caf4ba00e626acfa93a9f2ef3cc31d2d8a11b0cde690085275167f0", what: "Launch everything: deployed the account's own Crosscheck", expect: "success" },
       { hash: "347b4f34471e0faa3f554109e9a46140bd447fbd608976fd3b9cf8595d42aa7e", what: "Created a Blend pool priced by it", expect: "success" },
       { hash: "ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694", what: "Blend set that pool to active (10th approval)", expect: "success" },
+      { hash: "1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9", what: "Repaid the single-source loan: 3,000.0069 tUSDC with interest", expect: "success" },
+      { hash: "1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3", what: "Withdrew the 500 tXLM collateral: no debt left in either pool", expect: "success" },
     ],
   },
   {

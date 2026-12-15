@@ -4,7 +4,7 @@
   <a href="https://crosscheck-five-flame.vercel.app"><img alt="Live app" src="https://img.shields.io/badge/live_app-online-7c9cff?style=flat-square"></a>
   <a href="https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml/badge.svg"></a>
   <a href="#live-on-the-network"><img alt="Network: Stellar testnet" src="https://img.shields.io/badge/network-Stellar_testnet-555?style=flat-square"></a>
-  <a href="docs/evidence-archive/README.md"><img alt="Evidence: 166 transactions verified" src="https://img.shields.io/badge/evidence-166_transactions_verified-555?style=flat-square"></a>
+  <a href="docs/evidence-archive/README.md"><img alt="Evidence: 170 transactions verified" src="https://img.shields.io/badge/evidence-170_transactions_verified-555?style=flat-square"></a>
   <a href="rust-toolchain.toml"><img alt="Toolchain: Stellar CLI 30.0.1, soroban-sdk 30.0.0" src="https://img.shields.io/badge/toolchain-Stellar_CLI_30.0.1_%C2%B7_soroban--sdk_30.0.0-555?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-555?style=flat-square"></a>
 </p>
@@ -160,7 +160,7 @@ More in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | Real wallet: *Launch everything* ends with the new pool set to active | succeeded | [`ca51de97…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) |
 | Registered as `unverified/crosscheck` in the Stellar Registry | succeeded | [`9d45f65c…`](https://stellar.expert/explorer/testnet/tx/9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19) |
 
-All 166 cited transactions are archived with their signed envelopes and results, and `verify.mjs` checks them offline: [`docs/evidence-archive/`](docs/evidence-archive/README.md).
+All 170 cited transactions are archived with their signed envelopes and results, and `verify.mjs` checks them offline: [`docs/evidence-archive/`](docs/evidence-archive/README.md).
 
 ## Judge in five minutes
 
@@ -170,7 +170,7 @@ No wallet is needed for steps 1 to 5.
 2. **Open [Check a pool](https://crosscheck-five-flame.vercel.app/#/check)** and pick *YieldBlox (Blend v2)*. It reads a mainnet pool live: 8 of 8 assets priced by a single source. Then pick *Crosschecked (ours)*: every asset crosschecked, with *Verified source*.
 3. **Open [Evidence](https://crosscheck-five-flame.vercel.app/#/evidence).** Every listed transaction is looked up on the ledger as the page loads; the header shows how many match.
 4. **Open [Developers, Verified source](https://crosscheck-five-flame.vercel.app/#/developers/verified).** Seven contracts, each with its code hash read from the ledger and matched to this repository's build.
-5. **Check the archive offline:** `cd scripts/evidence && npm ci && node verify.mjs` prints *166 of 166 transactions verified*.
+5. **Check the archive offline:** `cd scripts/evidence && npm ci && node verify.mjs` prints *170 of 170 transactions verified*.
 6. **Optional, with a wallet set to Testnet** (about 10 minutes): run [Try the attack](https://crosscheck-five-flame.vercel.app/#/attack). The 3,000 tUSDC borrow from the Crosschecked pool fails on the ledger; the single-source pool lends.
 
 ## Engineering and quality
@@ -269,7 +269,7 @@ stellar contract invoke --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K
 **Check the evidence archive** (works offline, and after a testnet reset): every cited transaction's signed envelope and result are in [`docs/evidence-archive/`](docs/evidence-archive/README.md).
 
 ```bash
-cd scripts/evidence && npm ci && node verify.mjs   # every archived transaction verified (166 on 15 Dec)
+cd scripts/evidence && npm ci && node verify.mjs   # every archived transaction verified (170 on 15 Dec)
 ```
 
 **MCP server** (Node 22.18+): read-only tools for AI agents; `npm test` calls every tool live through the official MCP client.

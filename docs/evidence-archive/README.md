@@ -11,13 +11,13 @@ Stellar testnet is reset a few times a year ([Stellar's networks page](https://d
 | `result_xdr` | The network's result: success, or the failure code |
 | `result_meta_xdr` | The full effects, from Stellar RPC: for contract calls, the return value (for `refresh`, Crosscheck's verdict and every source's reading) and the events |
 
-Archived on 15 Dec 2026: **145 transactions**, all with their full effects; later the same day the **21 transactions of the real-wallet run** were appended, for **166** in all. The archive is append-only: a saved record is never rewritten (see `appended` in the file). Five other 64-character hashes in `EVIDENCE.md` are contract code (WASM) hashes, not transactions; they are listed under `not_transactions`.
+Archived on 15 Dec 2026: **145 transactions**, all with their full effects; later the same day the **21 transactions of the real-wallet run** were appended, then the **4 repay and withdraw transactions**, for **170** in all. The archive is append-only: a saved record is never rewritten (see `appended` in the file). Five other 64-character hashes in `EVIDENCE.md` are contract code (WASM) hashes, not transactions; they are listed under `not_transactions`.
 
 ## Check it yourself, with no network
 
 ```bash
 cd scripts/evidence && npm ci && node verify.mjs
-# 166 of 166 transactions verified: hash, signatures and result
+# 170 of 170 transactions verified: hash, signatures and result
 ```
 
 For every transaction, `verify.mjs`:

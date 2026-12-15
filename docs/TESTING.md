@@ -10,7 +10,7 @@ What was tested, how, and the result. Full run on **15 Dec 2026, 15:00–15:20 U
 | Fuzzing | cargo-fuzz on the verdict, 5 minutes per CI run | ✅ no crash (CI run 10) |
 | Reproducible build | `stellar contract build`, sha256 compared with the code on testnet | ✅ matches (CI) |
 | Website's copy of the rule | `web/scripts/test-verdict.ts`: the contract's own test cases, plus status and verdict codes read from `lib.rs` | ✅ 16 of 16 |
-| Evidence archive | `scripts/evidence/verify.mjs`, offline: hash, signatures and result of every cited transaction | ✅ 166 of 166 (145 at the full run; 21 added from the real-wallet run) |
+| Evidence archive | `scripts/evidence/verify.mjs`, offline: hash, signatures and result of every cited transaction | ✅ 170 of 170 (145 at the full run; 25 added from the real-wallet run) |
 | MCP server | `packages/crosscheck-mcp`, `npm test`: the official MCP client calls every tool live | ✅ 8 of 8 checks |
 | TypeScript client | `packages/crosscheck-client`, `npm run example` for BTC and ETH, from a clean install | ✅ live verdicts read |
 | Secret scan | gitleaks 8.30.1 over every commit, plus a Stellar secret seed rule | ✅ nothing found |
@@ -178,9 +178,20 @@ One click on **Launch everything**, then 10 wallet approvals; the run took 1 min
 
 Nothing failed and nothing needed fixing during the run.
 
+
+### Repay and withdraw (15 Dec, 22:40 UTC)
+
+| Step | Ledger | Transaction | Token movements (Horizon) |
+|---|---|---|---|
+| Repay: single-source pool | 6270151 | [`1b1a18f3…`](https://stellar.expert/explorer/testnet/tx/1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9) | 3,000.3069 tUSDC sent, 0.2999 refunded: 3,000.0069 paid (the 3,000 loan plus interest) |
+| Repay: Crosschecked pool | 6270153 | [`85c38b52…`](https://stellar.expert/explorer/testnet/tx/85c38b5263ae51c0ce11c8285482c57584ba26a42251348eb800c9cffc52d8e1) | 20.0020 tUSDC sent, 0.0020 refunded: 20.0000 paid |
+| Withdraw collateral: single-source pool | 6270157 | [`c49caefe…`](https://stellar.expert/explorer/testnet/tx/c49caefe7578fc005a4660d0286e85a6c578089ee83f9f4bc6643662a3c723cf) | 500 tXLM returned |
+| Withdraw collateral: Crosschecked pool | 6270159 | [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) | 500 tXLM returned |
+
+Blend takes the amount sent and refunds what is above the debt in the same transaction (the 0.01% margin the page adds). Read back afterwards: `get_positions` for the account returns no collateral and no debt in either demo pool; the wallet holds 1,000 tXLM and 99.9930 tUSDC (3,120 before; 3,020.0070 repaid).
+
 ## Not tested
 
-- **Repay and withdraw with a real wallet.** The two new *Try the attack* steps (15 Dec) were checked with free simulations against the live demo pools (repaying both debts and withdrawing both collateral positions clears them) and in the page with a connected address, but no signed repay or withdraw has been sent yet.
 - **Other wallet extensions.** The real-wallet run above used Varial; xBull, Lobstr, Albedo and Hana go through the same Stellar Wallets Kit but were not run.
 - **Screen readers.** The structure above was checked; no screen reader was run.
 - **Load and performance.** Not measured.

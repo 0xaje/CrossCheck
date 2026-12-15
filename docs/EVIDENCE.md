@@ -131,6 +131,17 @@ Run by the project author on the live website with the **Varial** browser wallet
 
 Read back afterwards: pool `CCHHIPY5N6VBMQPDVJOXIKM5S6TWVXHXOPIGPLK343CM4B45I5XLXVHX` has status 1 (active), admin = the test account, oracle = `CCBM3KBVA2VM3CZNAS67VQMRBWGG6N7W4FDUDRHPKOKNADZDO7AATWUC`, whose admin is also the test account and whose verdicts for tUSDC (3 bps) and tBTC (22 bps) were "prices agree".
 
+**Repaid and withdrawn** (15 Dec 2026, 22:40:08–22:40:48 UTC), with the *Repay* and *Withdraw* steps added to *Try the attack* that evening, same account and wallet. All four succeeded:
+
+| Step | Ledger | Transaction | Token movements (Horizon) |
+|---|---|---|---|
+| Repay: single-source pool | 6270151 | [`1b1a18f3…`](https://stellar.expert/explorer/testnet/tx/1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9) | 3,000.3069 tUSDC sent, 0.2999 refunded: 3,000.0069 paid (the 3,000 loan plus interest) |
+| Repay: Crosschecked pool | 6270153 | [`85c38b52…`](https://stellar.expert/explorer/testnet/tx/85c38b5263ae51c0ce11c8285482c57584ba26a42251348eb800c9cffc52d8e1) | 20.0020 tUSDC sent, 0.0020 refunded: 20.0000 paid |
+| Withdraw collateral: single-source pool | 6270157 | [`c49caefe…`](https://stellar.expert/explorer/testnet/tx/c49caefe7578fc005a4660d0286e85a6c578089ee83f9f4bc6643662a3c723cf) | 500 tXLM returned |
+| Withdraw collateral: Crosschecked pool | 6270159 | [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) | 500 tXLM returned |
+
+Blend takes the amount sent and refunds what is above the debt in the same transaction (the 0.01% margin the page adds). Read back afterwards: `get_positions` for the account returns no collateral and no debt in either demo pool; the wallet holds 1,000 tXLM and 99.9930 tUSDC (3,120 before; 3,020.0070 repaid).
+
 ## Crosscheck v2 (14 Dec 2026, kept live as a record)
 
 Everything below was recorded on v2 (`CDS5XO…OSPM`, pool `CCEAGQ…VAYQ`, demo Crosscheck `CC37XT…6A4X`, demo pool `CAVKIR…4Z72`). The timelock, admin hand-over and fallback code is unchanged in v3. v2's demo priced tXLM from two sources, so the attack there ended with **no price**: with one against one there is no majority, and v3 behaves the same way.
