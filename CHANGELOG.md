@@ -5,6 +5,7 @@ What changed, newest first. Contract versions are separate deployments on Stella
 ## Website and developer kit
 
 ### 15 Dec 2026
+- **Test report:** [`docs/TESTING.md`](docs/TESTING.md), a full run of every check (contracts, rule port, evidence, MCP server, client, secret scan, live website, keyboard and layout), with what was not tested.
 - **Keyboard:** a *Skip to content* link; after each page change, focus moves to the new page's heading; text inputs and selects show a focus ring again. Checked on all six pages: every control has a name, one heading per page, no positive tab order.
 - **Secret scan in CI:** gitleaks 8.30.1 (official release, checksum verified) scans every commit with its default rules plus a rule for Stellar secret seeds (`.gitleaks.toml`).
 - **MCP server** (`packages/crosscheck-mcp`): read-only tools for AI agents, `list_assets`, `get_price`, `explain_verdict` and `check_pool` (any Blend v2 pool, mainnet read only). It holds no keys and signs nothing. A live test through the official MCP client runs in CI.

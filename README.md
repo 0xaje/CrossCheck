@@ -19,6 +19,7 @@ Lending pools need a price for every asset they lend against. Most Stellar pools
 - [`docs/EVIDENCE.md`](docs/EVIDENCE.md): every contract ID, transaction hash and measurement behind each claim.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the pieces fit, and how a verdict is reached.
 - [`SECURITY.md`](SECURITY.md): threat model, admin powers, known limits, how to report a problem.
+- [`docs/TESTING.md`](docs/TESTING.md): what was tested, how, and the results (and what was not tested).
 - [`CHANGELOG.md`](CHANGELOG.md): what changed in each contract version and on the website.
 - [`docs/BRAND.md`](docs/BRAND.md): name, logo, colours, type.
 - [`MASTER_PLAN.md`](MASTER_PLAN.md): the product, the plan and every decision. [`AGENTS.md`](AGENTS.md): rules for anyone working on the code.
