@@ -152,7 +152,7 @@ The pool's settings now show after about 1 s. Two mainnet providers refuse burst
 | Borrow 3,000 tUSDC, single-source pool | [`3ad57edc9d…`](https://stellar.expert/explorer/testnet/tx/3ad57edc9d21a054ab57fa245a199403108d66c544d1137c35b183437de3806c) | Succeeded (the unprotected pool was fooled) |
 | Put the price back (`reset`) | [`f85e3efa6e…`](https://stellar.expert/explorer/testnet/tx/f85e3efa6e8e9ad829fe5dc336747e34e380393bd7e8b6f7ccab4e8801c2e228) | Succeeded |
 
-The refusal is the same result as the original evidence run: with the demo price moved 100×, Crosscheck outvoted it, Blend had no valid price and made no loan, while the single-source pool lent 3,000 tUSDC against the same collateral.
+The refusal is the same result as the original evidence run: with the demo price moved 100× (demo feed $11.91), Crosscheck outvoted it: Reflector ($0.1191) and RedStone ($0.1192) agreed, so it gave the pool the honest $0.1191 (verdict recorded in `1819e67c…`). At that price 500 tXLM (about $59.57) can't support a 3,000 tUSDC loan, so Blend refused it with error #1205 (InvalidHf, a failed health check), while the single-source pool, priced at $11.91, lent 3,000 tUSDC against the same collateral.
 
 ### Launch a pool with *Launch everything* (20:34:48 to 20:36:38)
 

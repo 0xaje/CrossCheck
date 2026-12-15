@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<!-- Mirrors docs/ARCHITECTURE.md. Contract IDs from deployments/testnet.env. -->
+<style>
+  body { width: 1200px; height: 610px; padding: 34px 40px; overflow: hidden; }
+  h2 { font-size: 34px; font-weight: 400; margin: 8px 0 24px; }
+  .cols { display: grid; grid-template-columns: 1fr 40px 1.25fr 40px 1fr; align-items: stretch; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .box { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); padding: 13px 15px; }
+  .box b { display: block; font-size: 15px; margin-bottom: 3px; }
+  .box span { color: var(--ink-2); font-size: 12.5px; line-height: 1.45; display: block; }
+  .id { font-family: "Geist Mono", monospace; color: var(--ink-3) !important; font-size: 11.5px !important; margin-top: 4px; }
+  .core { border-color: #2c3a66; background: #121726; }
+  .core b { color: var(--agree); font-size: 19px; }
+  .fn { font-family: "Geist Mono", monospace; font-size: 12.5px; color: var(--ink); display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 12px 0 4px; }
+  .fn i { font-style: normal; color: var(--ink-2); font-family: "Geist", sans-serif; }
+  .ar { display: flex; align-items: center; justify-content: center; color: var(--ink-3); font-size: 22px; }
+  .lane { margin-top: 22px; border-top: 1px dashed var(--line-strong); padding-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .lane .box { background: var(--bg); }
+</style>
+<div class="k">Architecture · Stellar testnet · no backend</div>
+<h2 class="serif">Three independent sources in, one agreed price out.</h2>
+<div class="cols">
+  <div class="col">
+    <div class="k">Price sources</div>
+    <div class="box"><b>Reflector</b><span>SEP-40 oracle on Stellar</span><span class="id">CCYOZJ…RN63</span></div>
+    <div class="box"><b>RedStone</b><span>through redstone-adapter (to SEP-40)</span><span class="id">CAT3YO…JY5L</span></div>
+    <div class="box"><b>Chainlink</b><span>through chainlink-adapter (to SEP-40)</span><span class="id">CCGTZ3…B5BR</span></div>
+  </div>
+  <div class="ar">→</div>
+  <div class="col">
+    <div class="k">Crosscheck (Soroban contract)</div>
+    <div class="box core" style="flex:1">
+      <b>Crosscheck v3</b><span class="id">CCOL7Q…MUG2 · code c12ed080… = this repository's build</span>
+      <div class="fn"><span>lastprice</span><i>SEP-40 price, only when a majority agrees</i><span>check</span><i>verdict and every source's reading</i><span>refresh</span><i>the same, recorded as a transaction</i><span>queue_set_feed</span><i>source changes wait out a timelock</i></div>
+      <span style="margin-top:10px">Per asset: each source read in the same call, stale or missing ones dropped, the median of the majority within the band (2% by default). No majority, no price.</span>
+    </div>
+  </div>
+  <div class="ar">→</div>
+  <div class="col">
+    <div class="k">Consumers</div>
+    <div class="box"><b>Blend v2 lending pool</b><span>its oracle is Crosscheck; asks for a price on every borrow, withdrawal and liquidation</span><span class="id">CCPFBE…734QG</span></div>
+    <div class="box"><b>Any SEP-40 reader</b><span>the same interface as a single oracle</span></div>
+    <div class="box"><b>Your own pool</b><span>launched from the website, with your own Crosscheck</span></div>
+  </div>
+</div>
+<div class="lane">
+  <div class="box"><b>Website</b><span>static; reads by RPC simulation; your wallet signs</span></div>
+  <div class="box"><b>TypeScript client</b><span>generated from the deployed contract</span></div>
+  <div class="box"><b>MCP server</b><span>read-only tools for AI agents; holds no keys</span></div>
+  <div class="box"><b>Evidence archive</b><span>166 transactions, verified offline by verify.mjs</span></div>
+</div>

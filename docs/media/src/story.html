@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<!-- Every figure is from the real-wallet run on testnet, 15 Dec 2026 (docs/EVIDENCE.md). -->
+<style>
+  body { width: 1200px; height: 540px; padding: 34px 40px; overflow: hidden; }
+  h2 { font-size: 34px; font-weight: 400; margin: 8px 0 22px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); padding: 18px 20px; }
+  .top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 14px; }
+  .t { font-weight: 600; font-size: 17px; margin-bottom: 6px; }
+  .p { color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+  .n { font-family: "Geist Mono", monospace; }
+  .bad { border-color: #6b3b17; } .good { border-color: #2c3a66; }
+  .bad .t { color: var(--refuse); } .good .t { color: var(--agree); }
+  .src { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 4px 14px; font-size: 13.5px; margin: 10px 0 12px; }
+  .src .o { color: var(--refuse); } .src .a { color: var(--agree); }
+  .res { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.6; }
+  .tx { color: var(--ink-3); font-size: 12px; }
+  .arrow { text-align: center; color: var(--ink-3); font-size: 13px; margin: 2px 0 10px; letter-spacing: 0.04em; }
+</style>
+<div class="k">Try the attack · run with a real wallet · Stellar testnet · 15 Dec 2026</div>
+<h2 class="serif">One price pushed 100×. Two pools. One lends, one refuses.</h2>
+<div class="top">
+  <div class="card"><div class="t">1. A new wallet deposits</div><div class="p">Account <span class="n">GCDA…YO5X</span> puts <span class="n">500 tXLM</span> as collateral in each demo pool.</div></div>
+  <div class="card bad"><div class="t">2. One source is pushed</div><div class="p">The demo feed's tXLM price is moved <span class="n">100×</span>: from about <span class="n">$0.1191</span> to <span class="n">$11.91</span>.</div></div>
+</div>
+<div class="arrow">↓ the same wallet then asks each pool for 3,000 tUSDC ↓</div>
+<div class="row">
+  <div class="card bad">
+    <div class="t">Single-source pool</div>
+    <div class="p">Asks one feed. It believes <span class="n">$11.91</span>, so 500 tXLM looks like <span class="n">$5,955</span>.</div>
+    <div class="res"><b>Lends 3,000 tUSDC</b> against collateral really worth about <span class="n">$59.57</span>.<br><span class="tx mono">tx 3ad57edc… · succeeded</span></div>
+  </div>
+  <div class="card good">
+    <div class="t">Pool priced by Crosscheck</div>
+    <div class="src mono">
+      <span>Demo feed</span><span class="o">$11.9105</span><span class="o">outlier</span>
+      <span>Reflector</span><span>$0.1191</span><span class="a">agrees</span>
+      <span>RedStone</span><span>$0.1192</span><span class="a">agrees</span>
+    </div>
+    <div class="p">Two of three agree, so the pool gets <span class="n">$0.1191</span> (verdict recorded, tx 1819e67c…).</div>
+    <div class="res"><b>Refuses 3,000 tUSDC</b>: Blend's health check fails at the honest price (error #1205).<br><span class="tx mono">tx 527cd241… · failed on the ledger</span><br><b>Still lends an honest 20 tUSDC</b> during the attack.<br><span class="tx mono">tx c88c4291… · succeeded</span></div>
+  </div>
+</div>

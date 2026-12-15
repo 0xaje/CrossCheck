@@ -106,7 +106,7 @@ Run by the project author on the live website with the **Varial** browser wallet
 | Deposit 500 tXLM in "Single source (demo)" | 6268528 | Succeeded | [`b3f1c7d0…`](https://stellar.expert/explorer/testnet/tx/b3f1c7d06b02b4ed4359931d01236c2bb02c59374bc514fec79e8513c9b77262) |
 | Deposit 500 tXLM in "Crosschecked (demo)" | 6268530 | Succeeded | [`b751eb61…`](https://stellar.expert/explorer/testnet/tx/b751eb61ae1ae470137a421295d1c586c9ffef0e77f83eedfc48622976f13c41) |
 | Move the demo tXLM price 100× (`move_price`) | 6268548 | Succeeded | [`bb6227bd…`](https://stellar.expert/explorer/testnet/tx/bb6227bde42945371b4c9e8ad907e000e38919b022d0bd76fd0f62072be2999d) |
-| **Borrow 3,000 tUSDC from "Crosschecked (demo)"** | 6268552 | **FAILED, Blend error #1205: no price, no loan** | [`527cd241…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) |
+| **Borrow 3,000 tUSDC from "Crosschecked (demo)"** | 6268552 | **FAILED, Blend error #1205 (InvalidHf): at the agreed price, $0.1191, 500 tXLM (about $59.57) can't support it** | [`527cd241…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) |
 | Record the demo Crosscheck's verdict (`refresh`) | 6268589 | Succeeded | [`1819e67c…`](https://stellar.expert/explorer/testnet/tx/1819e67c77c89863022fecc655c4a8beafd875ad1ffaa1d6ddc9886e8adebe46) |
 | Borrow 20 tUSDC from "Crosschecked (demo)" during the attack | 6268592 | Succeeded | [`c88c4291…`](https://stellar.expert/explorer/testnet/tx/c88c4291a94c823828d467fd87f32ff238beacbd29db48c3e1c24ff934b80e04) |
 | Borrow 3,000 tUSDC from "Single source (demo)" | 6268595 | Succeeded: the single-source pool lent | [`3ad57edc…`](https://stellar.expert/explorer/testnet/tx/3ad57edc9d21a054ab57fa245a199403108d66c544d1137c35b183437de3806c) |
@@ -126,6 +126,8 @@ Run by the project author on the live website with the **Varial** browser wallet
 | Deposit them in Blend's backstop for the pool | 6268664 | [`90b61e4f…`](https://stellar.expert/explorer/testnet/tx/90b61e4fe0139b33dcd1b46c4f2ace3d395a048c7da02b6bd73992ac065daccf) |
 | `set_status` (admin lifts the pool out of setup) | 6268667 | [`8dfcc325…`](https://stellar.expert/explorer/testnet/tx/8dfcc32549c0b5e8f4b282fd598a6bcbfe1666debe556715ad62aed574e812bf) |
 | `update_status`: Blend sets the pool active | 6268669 | [`ca51de97…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) |
+
+**The verdict recorded during the attack** (`refresh`, `1819e67c…`): demo feed $11.9105 (status 4, outlier), Reflector $0.1191049, RedStone $0.1191578; verdict 0 (prices agree among the majority), median $0.1191313, spread 2 bps. So the Crosschecked pool priced tXLM at the honest $0.1191, which is why the 3,000 borrow failed its health check and the 20 borrow went through.
 
 Read back afterwards: pool `CCHHIPY5N6VBMQPDVJOXIKM5S6TWVXHXOPIGPLK343CM4B45I5XLXVHX` has status 1 (active), admin = the test account, oracle = `CCBM3KBVA2VM3CZNAS67VQMRBWGG6N7W4FDUDRHPKOKNADZDO7AATWUC`, whose admin is also the test account and whose verdicts for tUSDC (3 bps) and tBTC (22 bps) were "prices agree".
 
