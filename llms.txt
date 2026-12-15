@@ -2,6 +2,8 @@
 
 > Crosscheck is a SEP-40 price oracle for Stellar lending pools. It reads several independent oracles (Reflector, RedStone and Chainlink on testnet), drops stale ones, and returns the median of the sources a strict majority of the fresh ones agrees on, within a 2% band. A source outside the band is outvoted and named. With no majority it returns no price, so a Blend pool won't lend against that asset. Runs on Stellar testnet only; not audited.
 
+Live website: https://crosscheck-five-flame.vercel.app
+
 Key facts:
 - Contract (testnet): CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K3MUG2. Stellar Registry name: unverified/crosscheck.
 - Interface: SEP-40 `lastprice(asset) -> Option<PriceData { price: i128, timestamp: u64 }>`, `base()` = Other("USD"), `decimals()` = 7, `assets()`. Diagnostics: `check(asset)` returns the verdict and every source's reading; `refresh(asset)` is the same as a transaction anyone may send.

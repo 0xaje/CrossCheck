@@ -3,7 +3,7 @@
 > **What this file is:** the single source of truth for what we are building, why, how, and in what order. If anything is unclear later, come back here first.
 >
 > **Owners:** the two partners (founder plus Claude as engineering and design partner).
-> **Status:** 15 Dec 2026. Decisions D1–D8 and D10 (hosting) approved; all planned pieces built on testnet. Remaining: hosting, review, submission.
+> **Status:** 15 Dec 2026. Decisions D1–D8 and D10 (hosting) approved; all planned pieces built on testnet. Website live on Vercel. Remaining: full Launch wizard, Developers area, MCP server, quality pass, review, submission.
 > **Rule:** any change to scope, architecture, contracts or plan is written into the [change log](#12-change-log) only *after* the partner approves it.
 
 ---
@@ -204,7 +204,7 @@ D1–D8 were approved on 14 Dec, D10's hosting choice on 15 Dec (see the change 
 | D7 | **Stellar Design System**: use it as a base, or build our own components on Stellar's tools | Our own visual system (`docs/BRAND.md`); SDS not used | Uniqueness vs speed |
 | D8 | **Register "crosscheck" in the Stellar Registry** (testnet) | Done: `unverified/crosscheck`, pointing at v3 | Uses a tool the organizer highlighted |
 | D9 | **Connect Stellar's Docs or Raven MCP** to my tools | Optional, open. It needs the founder to add a connector. | Faster, more accurate Stellar answers |
-| D10 | **Publishing**: a public GitHub repo under your account; free hosting; a DoraHacks submission from your account | Repo public (15 Dec), CI green. Hosting: **Vercel, free plan**; no backend needed (static site, reads testnet directly); `web/vercel.json` ready, the founder creates the account. DoraHacks submission: to do | All three are outward actions only you can approve |
+| D10 | **Publishing**: a public GitHub repo under your account; free hosting; a DoraHacks submission from your account | Repo public (15 Dec), CI green. Hosting: **Vercel, free plan**, live at https://crosscheck-five-flame.vercel.app since 15 Dec (deploys on every push to main; the founder signed in, Claude configured and deployed). `crosscheck.vercel.app` belongs to someone else, so Vercel assigned this name; the founder chose to keep it. DoraHacks submission: to do | All three are outward actions only you can approve |
 
 ## 10. Quality gates (nothing ships without these)
 
@@ -262,3 +262,4 @@ Ticked only where verified; status 15 Dec.
 | 15 Dec 2026 | Git history cleaned at the founder's request: no references to other projects or to the earlier front-end prompt; the old graph component renamed; commit dates kept. Force-pushed after the founder's approval; repository made public by the founder. CI fixed (website lockfile written with npm 10 so Node 22 accepts it): all four jobs pass | Founder |
 | 15 Dec 2026 | Testnet reset schedule checked on Stellar's networks page: none left in 2026, none announced for 2027, two weeks' notice. Master plan brought in line with the code (sections 1, 3, 4, 5, 7, 8, 9, 10, 11) | Founder |
 | 15 Dec 2026 | Evidence archive (founder approved): all 133 transactions cited in EVIDENCE.md saved with signed envelope, result and full effects (`docs/evidence-archive/`); `verify.mjs` recomputes each hash and checks each signature and result offline (133 of 133; a tampered copy fails); new CI job runs it | Founder |
+| 15 Dec 2026 | Website live on Vercel (free plan): https://crosscheck-five-flame.vercel.app, built from `web/` on every push to main; all six pages checked live, security headers and agent files served. CI actions moved to Node 24 versions | Founder |

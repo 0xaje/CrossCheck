@@ -6,6 +6,8 @@ Lending pools need a price for every asset they lend against. Most Stellar pools
 
 > **Stellar testnet only. Not audited.** Mainnet is on the roadmap. Built on Stellar.
 
+**Live website:** [crosscheck-five-flame.vercel.app](https://crosscheck-five-flame.vercel.app) (reads Stellar testnet live; connect any Stellar wallet set to Testnet to try the attack or launch a pool).
+
 **Who it's for:**
 - **People launching a lending pool.** Use Crosscheck as the pool's price source, or launch a protected Blend pool with your own Crosscheck from the website.
 - **People depositing in a pool.** *Check a pool* shows whether a pool's prices are crosschecked or rely on one source.
