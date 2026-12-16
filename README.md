@@ -93,7 +93,7 @@ Crosscheck is built for Stellar because the pieces it needs are already here, an
 - **Fast settlement.** During that run, ledgers closed about every 5 seconds (22 ledgers in 110 s), so a ten-step pool launch took under two minutes.
 - **Code anyone can verify.** The Stellar CLI's reproducible builds, the code hash stored on the ledger and the Stellar Registry let anyone confirm which code is running.
 
-**What we do not claim.** That other chains can't do this; that Stellar's oracles are unreliable (in our reads the independent sources agreed within 0.34% on every asset they both list); that Crosscheck is audited or ready for mainnet funds.
+**What we do not claim.** That other chains can't do this; that Stellar's oracles are unreliable (in our reads the independent sources agreed on every asset they both list; XLM within 0.34%); that Crosscheck is audited or ready for mainnet funds.
 
 | | One oracle per asset | Crosscheck |
 |---|---|---|
