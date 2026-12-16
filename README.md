@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="https://crosscheck-five-flame.vercel.app"><img alt="Live app" src="https://img.shields.io/badge/live_app-online-7c9cff?style=flat-square"></a>
+  <a href="https://youtu.be/zuefobf4rfE"><img alt="Demo video: 3 minutes" src="https://img.shields.io/badge/demo_video-3_min-555?style=flat-square"></a>
   <a href="https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml/badge.svg"></a>
   <a href="#live-on-the-network"><img alt="Network: Stellar testnet" src="https://img.shields.io/badge/network-Stellar_testnet-555?style=flat-square"></a>
   <a href="docs/evidence-archive/README.md"><img alt="Evidence: 170 transactions verified" src="https://img.shields.io/badge/evidence-170_transactions_verified-555?style=flat-square"></a>
@@ -11,10 +12,13 @@
 
 <p align="center">
   <a href="https://crosscheck-five-flame.vercel.app"><b>Try it</b> (no wallet needed)</a> ·
+  <a href="https://youtu.be/zuefobf4rfE"><b>Watch the demo</b></a> (3 min) ·
   <a href="#judge-in-five-minutes"><b>Judge in five minutes</b></a> ·
   <a href="https://crosscheck-five-flame.vercel.app/#/evidence"><b>Evidence</b></a> ·
   <a href="docs/ARCHITECTURE.md"><b>Architecture</b></a>
 </p>
+
+<p align="center"><a href="https://youtu.be/zuefobf4rfE"><img src="https://img.youtube.com/vi/zuefobf4rfE/maxresdefault.jpg" alt="Demo video, 3 minutes: the attack, the refusal and the repayment, every step a real testnet transaction" width="720"></a><br><sub>Demo video, 3 minutes: every step shown is a real transaction on Stellar testnet.</sub></p>
 
 Crosscheck is a price source for Stellar lending pools that answers only when independent oracles agree: one wrong or manipulated feed is outvoted, and with no majority there is no price, so the pool makes no loan instead of a bad one. It was built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) and runs on Stellar testnet with Blend v2 lending pools, unchanged.
 
