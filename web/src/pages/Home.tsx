@@ -183,7 +183,7 @@ export default function Home() {
           ))}
         </div>
         <div className="row reveal" style={{ marginTop: 28 }}>
-          <a className="btn mint" href="#/attack">Run it with your own wallet <Arrow /></a>
+          <a className="btn mint" href="#/attack">See the recorded run <Arrow /></a>
           <span className="dim">Test tokens from our faucet. Ten steps, each a transaction you sign.</span>
         </div>
       </section>
@@ -292,7 +292,7 @@ export default function Home() {
           <span className="eyebrow reveal">Lending pools on Stellar</span>
           <h2 className="reveal" style={{ marginTop: 24 }}>No agreement,<br /><em>no loan.</em></h2>
           <div className="row-end reveal">
-            <p className="lead" style={{ marginTop: 0 }}>Watch it refuse a manipulated price, with your own wallet, on testnet.</p>
+            <p className="lead" style={{ marginTop: 0 }}>See how both demo pools responded to a manipulated price on testnet.</p>
             <div className="ctas" style={{ marginTop: 0 }}>
               <a className="btn mint" href="#/attack">Try the attack <Arrow /></a>
               <a className="btn" href="#/evidence">See the evidence</a>

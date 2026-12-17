@@ -1,28 +1,31 @@
-<p align="center"><img src="docs/media/banner.png" alt="Crosscheck: lend only when prices agree. A multi-source price check for Blend lending pools, built on Stellar, on testnet." width="100%"></p>
+# Crosscheck
 
-<p align="center">
-  <a href="https://crosscheck-five-flame.vercel.app"><img alt="Live app" src="https://img.shields.io/badge/live_app-online-7c9cff?style=flat-square"></a>
-  <a href="https://youtu.be/zuefobf4rfE"><img alt="Demo video: 3 minutes" src="https://img.shields.io/badge/demo_video-3_min-555?style=flat-square"></a>
-  <a href="https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#live-on-the-network"><img alt="Network: Stellar testnet" src="https://img.shields.io/badge/network-Stellar_testnet-555?style=flat-square"></a>
-  <a href="docs/evidence-archive/README.md"><img alt="Evidence: 170 transactions verified" src="https://img.shields.io/badge/evidence-170_transactions_verified-555?style=flat-square"></a>
-  <a href="rust-toolchain.toml"><img alt="Toolchain: Stellar CLI 30.0.1, soroban-sdk 30.0.0" src="https://img.shields.io/badge/toolchain-Stellar_CLI_30.0.1_%C2%B7_soroban--sdk_30.0.0-555?style=flat-square"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-555?style=flat-square"></a>
-</p>
-
-<p align="center">
-  <a href="https://crosscheck-five-flame.vercel.app"><b>Try it</b> (no wallet needed)</a> ·
-  <a href="https://youtu.be/zuefobf4rfE"><b>Watch the demo</b></a> (3 min) ·
-  <a href="#judge-in-five-minutes"><b>Judge in five minutes</b></a> ·
-  <a href="https://crosscheck-five-flame.vercel.app/#/evidence"><b>Evidence</b></a> ·
-  <a href="docs/ARCHITECTURE.md"><b>Architecture</b></a>
-</p>
-
-<p align="center"><a href="https://youtu.be/zuefobf4rfE"><img src="https://img.youtube.com/vi/zuefobf4rfE/maxresdefault.jpg" alt="Demo video, 3 minutes: the attack, the refusal and the repayment, every step a real testnet transaction" width="720"></a><br><sub>Demo video, 3 minutes: every step shown is a real transaction on Stellar testnet.</sub></p>
-
-Crosscheck is a price source for Stellar lending pools that answers only when independent oracles agree: one wrong or manipulated feed is outvoted, and with no majority there is no price, so the pool makes no loan instead of a bad one. It was built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) and runs on Stellar testnet with Blend v2 lending pools, unchanged.
+Crosscheck is a price source for Stellar lending pools that checks prices from independent oracles before a lending pool uses them. With the published settings, a majority of fresh sources can outvote a manipulated feed. If there is no qualifying majority, Crosscheck returns no price. It was built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) and runs on Stellar testnet. The current oracle is Crosscheck v3, used by unmodified Blend v2 lending pools.
 
 > **Stellar testnet only. Not audited.** Mainnet is on the roadmap. "Stellar" is a trademark of the Stellar Development Foundation. This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation.
+
+## Judge in five minutes
+
+1. Open the [live price ticket](https://crosscheck-five-flame.vercel.app) to see each source's reading, freshness and current verdict.
+2. [Check a pool](https://crosscheck-five-flame.vercel.app/#/check). Compare YieldBlox (mainnet, read-only) with Crosschecked (testnet).
+3. [Watch the recorded demo](https://youtu.be/zuefobf4rfE) or [read the attack receipts](https://crosscheck-five-flame.vercel.app/#/attack).
+4. [Inspect the recorded pool launch](https://crosscheck-five-flame.vercel.app/#/launch) and preview how your choices would price each asset.
+5. [Check transaction outcomes](https://crosscheck-five-flame.vercel.app/#/evidence) and [compare deployed code hashes with the build](https://crosscheck-five-flame.vercel.app/#/developers/verified).
+
+All five steps work without a wallet.
+
+| Testnet receipt | What it shows |
+|---|---|
+| [Protected pool refused the inflated borrow](https://stellar.expert/explorer/testnet/tx/30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502) | Blend recorded a failed 3,000 tUSDC borrow in the protected demo pool. |
+| [Protected pool still lent at the agreed price](https://stellar.expert/explorer/testnet/tx/a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87) | A 20 tUSDC borrow succeeded in the same demo while the outlier was present. |
+| [Browser-wallet launch reached active status](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) | Blend activated the pool created in the recorded launch. |
+
+The live page checks success or failure for its selected receipts. The [complete evidence record](docs/EVIDENCE.md) explains the effects and the [offline archive](docs/evidence-archive/README.md) covers every cited transaction.
+
+[CI results](https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml) · [Architecture](docs/ARCHITECTURE.md)
+
+<details>
+<summary>Product details, architecture, roadmap and developer setup</summary>
 
 ## Contents
 
@@ -32,11 +35,9 @@ Crosscheck is a price source for Stellar lending pools that answers only when in
 - [Why Stellar](#why-stellar)
 - [How it works](#how-it-works)
 - [Live on the network](#live-on-the-network)
-- [Judge in five minutes](#judge-in-five-minutes)
 - [Engineering and quality](#engineering-and-quality)
 - [What's next](#whats-next)
 - [For developers](#for-developers)
-- [License](#license)
 
 ## The problem
 
@@ -52,7 +53,7 @@ Why the usual setup doesn't stop it:
 
 | Feature | What it means |
 |---|---|
-| Majority of independent sources | Each asset is priced from up to five sources (Reflector, RedStone and Chainlink today); the pool gets a price only when a strict majority are fresh and within the band (2% on our feeds). |
+| Majority of independent sources | Each asset can use 1–5 sources. Crosscheck requires the configured minimum and agreement within the band (2% on the published feeds) among a strict majority of fresh sources. |
 | Outvoted, and named | One bad source among three is outvoted, the pool keeps working at the honest price, and `check` names the source that disagreed. |
 | No majority, no price | When sources split, Crosscheck returns nothing, so Blend makes no loan against that asset until they agree again. |
 | Drop-in for Blend | Crosscheck speaks the standard Stellar price-oracle interface (SEP-40), so a Blend v2 pool uses it as its oracle with no change to Blend. |
@@ -77,7 +78,7 @@ Screenshots of the live site, taken on 15 Dec 2026 with every figure read from t
     <td width="50%"><a href="https://crosscheck-five-flame.vercel.app/#/launch"><img src="docs/media/launch.webp" alt="Launch a pool: choose assets and sources and see the verdict they would get now"></a><br><sub><b>Launch a pool.</b> Choose assets and sources, see today's verdict, then deploy.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="https://crosscheck-five-flame.vercel.app/#/evidence"><img src="docs/media/evidence.webp" alt="Evidence: 33 of 33 transactions match the ledger"></a><br><sub><b>Evidence.</b> Every claim's transaction, checked against the ledger on load.</sub></td>
+    <td width="50%"><a href="https://crosscheck-five-flame.vercel.app/#/evidence"><img src="docs/media/evidence.webp" alt="Evidence page showing a historical snapshot of receipt status"></a><br><sub><b>Evidence.</b> Historical screenshot. Open the live page for the current receipt list and status.</sub></td>
     <td width="50%"><a href="https://crosscheck-five-flame.vercel.app/#/developers/verified"><img src="docs/media/verified.webp" alt="Verified source: 7 of 7 contracts match the reproducible build"></a><br><sub><b>Verified source.</b> The code on the ledger equals this repository's build.</sub></td>
   </tr>
 </table>
@@ -163,22 +164,13 @@ More in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | Timelock: applying a source change early is refused (error #6) | failed, as claimed | [`c8b8d6d2…`](https://stellar.expert/explorer/testnet/tx/c8b8d6d28fcbbd127c88136644951fea6593d27b5fed06ff6fe10e07e9fc4cbe) |
 | Real wallet (Varial, new account): the 3,000 borrow refused at the agreed $0.1191 | failed, as claimed | [`527cd241…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) |
 | Real wallet: *Launch everything* ends with the new pool set to active | succeeded | [`ca51de97…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) |
-| Real wallet: the 3,000 tUSDC loan repaid with interest (3,000.0069 tUSDC; Blend refunded the 0.01% margin in the same transaction) | succeeded | [`1b1a18f3…`](https://stellar.expert/explorer/testnet/tx/1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9) |
-| Real wallet: the 500 tXLM collateral withdrawn; no debt or collateral left in either pool | succeeded | [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) |
+| Real wallet: the single-source demo pool received 3,000.0069 tUSDC net for repayment | succeeded | [`1b1a18f3…`](https://stellar.expert/explorer/testnet/tx/1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9) |
+| Real wallet: the Crosschecked demo pool returned 500 tXLM of collateral | succeeded | [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) |
 | Registered as `unverified/crosscheck` in the Stellar Registry | succeeded | [`9d45f65c…`](https://stellar.expert/explorer/testnet/tx/9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19) |
 
-All 170 cited transactions are archived with their signed envelopes and results, and `verify.mjs` checks them offline: [`docs/evidence-archive/`](docs/evidence-archive/README.md).
+The [repayments and withdrawals](docs/EVIDENCE.md#real-wallet-run-on-the-live-website-15-dec-2026) are four separate receipts. The final zero positions in both demo pools come from separate pool state reads.
 
-## Judge in five minutes
-
-No wallet is needed for steps 1 to 5.
-
-1. **Open [the live site](https://crosscheck-five-flame.vercel.app).** The price card shows BTC from Reflector, RedStone and Chainlink, each reading with its age, and the verdict *prices agree*.
-2. **Open [Check a pool](https://crosscheck-five-flame.vercel.app/#/check)** and pick *YieldBlox (Blend v2)*. It reads a mainnet pool live: 8 of 8 assets priced by a single source. Then pick *Crosschecked (ours)*: every asset crosschecked, with *Verified source*.
-3. **Open [Evidence](https://crosscheck-five-flame.vercel.app/#/evidence).** Every listed transaction is looked up on the ledger as the page loads; the header shows how many match.
-4. **Open [Developers, Verified source](https://crosscheck-five-flame.vercel.app/#/developers/verified).** Seven contracts, each with its code hash read from the ledger and matched to this repository's build.
-5. **Check the archive offline:** `cd scripts/evidence && npm ci && node verify.mjs` prints *170 of 170 transactions verified*.
-6. **Optional, with a wallet set to Testnet** (about 10 minutes): run [Try the attack](https://crosscheck-five-flame.vercel.app/#/attack). The 3,000 tUSDC borrow from the Crosschecked pool fails on the ledger; the single-source pool lends. Then repay and withdraw: the loan closes cleanly and your collateral comes back.
+The [offline archive](docs/evidence-archive/README.md) holds the full set of transactions cited in the evidence record, including the receipts featured on the live page.
 
 ## Engineering and quality
 
@@ -187,7 +179,7 @@ No wallet is needed for steps 1 to 5.
 - **Real-wallet run:** on 15 Dec 2026, *Try the attack* and *Launch a pool* were run end to end on the live site with the Varial wallet from a new testnet account, then both loans were repaid and the collateral withdrawn: 24 transactions, all as expected ([`docs/TESTING.md`](docs/TESTING.md#real-wallet-run-15-dec)).
 - **Security:** threat model, admin powers and known limits in [`SECURITY.md`](SECURITY.md). No upgrade function; source changes are timelocked; no keys in the repository.
 - **Accessibility:** a skip link, focus moved to each page's heading, every control named, one heading per page; checked by keyboard and at 375, 768 and 1280 px.
-- **Evidence:** every claim is a transaction on the ledger, archived so it outlives a testnet reset; the archive is append-only.
+- **Evidence:** the live page checks the outcomes of selected testnet receipts. The append-only archive preserves the full set cited in the evidence record.
 
 ## What's next
 
@@ -220,7 +212,7 @@ Full roadmap: [below](#roadmap) and in [`MASTER_PLAN.md`](MASTER_PLAN.md). Curre
 | `contracts/demo-oracle`, `contracts/faucet`: **demo only**, for *Try the attack* and *Launch a protected pool* | 4 + 3 tests; on testnet |
 | Blend v2 integration | A live Blend pool priced by Crosscheck v3, with a real borrow; proven in tests with Blend's own contracts |
 | Attack replay | On testnet: the demo price was moved 100×; Crosscheck outvoted it, so the Crosschecked pool refused the 3,000 tUSDC borrow (a **failed transaction on the ledger**, Blend error #1205) and still lent honestly during the attack; the single-source pool lent 3,000 against about $59 of collateral |
-| Website (`web/`) | **Home** (live verdict ticket, read every 20 s), **Try the attack** (replay with your own wallet), **Check a pool** (any Blend v2 pool, mainnet read-only or testnet), **Launch a protected pool** (your own Crosscheck and Blend pool, from your wallet), **Evidence** (every linked transaction checked against the ledger on load), **Developers** (docs with a sidebar, code in CLI, TypeScript, plain SDK and Rust, the interface and errors, `llms.txt` and `skill.md` in full, security and limits, changelog) |
+| Website (`web/`) | **Home** (live verdict ticket, read every 20 s), **Try the attack** (recorded outcomes and optional wallet steps), **Check a pool** (any Blend v2 pool, mainnet read-only or testnet), **Launch a protected pool** (recorded launch, live verdict preview and optional wallet steps), **Evidence** (selected transaction outcomes checked against the ledger on load), **Developers** (docs with a sidebar, code in CLI, TypeScript, plain SDK and Rust, the interface and errors, `llms.txt` and `skill.md` in full, security and limits, changelog) |
 | Developer kit | [`packages/crosscheck-client`](packages/crosscheck-client): a typed client generated from the deployed contract, with a runnable example; [`packages/crosscheck-mcp`](packages/crosscheck-mcp): a read-only MCP server (price, explain a verdict, check any Blend pool) that holds no keys; [`llms.txt`](llms.txt) and [`skill.md`](skill.md) for AI agents |
 | Reproducible builds and CI | `stellar contract build` reproduces the deployed code byte for byte ([`deployments/wasm-hashes.txt`](deployments/wasm-hashes.txt)); [CI](.github/workflows/ci.yml) runs every test, rebuilds and compares the hashes on Linux, fuzzes for 5 minutes, builds the website and verifies the evidence archive |
 | Stellar Registry | `unverified/crosscheck` on testnet, pointing at v3 |
@@ -276,7 +268,7 @@ stellar contract invoke --id CCOL7QQWQCWI47JY36M7NIVE26BCTCZDAUH54HGRVGVMVKLPX2K
 **Check the evidence archive** (works offline, and after a testnet reset): every cited transaction's signed envelope and result are in [`docs/evidence-archive/`](docs/evidence-archive/README.md).
 
 ```bash
-cd scripts/evidence && npm ci && node verify.mjs   # every archived transaction verified (170 on 15 Dec)
+cd scripts/evidence && npm ci && node verify.mjs   # verify the archived transaction envelopes and results
 ```
 
 **MCP server** (Node 22.18+): read-only tools for AI agents; `npm test` calls every tool live through the official MCP client.
@@ -318,6 +310,8 @@ OUT=deployments/my-testnet.env bash scripts/deploy-demo-testnet.sh        # opti
 - **Mainnet launch.** Deploy Crosscheck reading Reflector, RedStone and Chainlink mainnet for XLM, USDC, BTC, EURC and USTRY. The admin key goes in the owner's own wallet.
 - **Audit** before any pool relies on it with real funds.
 - **A launcher contract** so that launching a pool takes one or two signatures instead of ten.
+
+</details>
 
 ## License
 

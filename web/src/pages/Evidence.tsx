@@ -2,44 +2,61 @@ import { useEffect, useState } from "react";
 import { EVIDENCE, Ev } from "../lib/evidence";
 import { NETWORK, REPO, explorerTx } from "../lib/config";
 
+const all = EVIDENCE.flatMap((group) => group.items);
+
 type Seen = { state: "loading" } | { state: "found"; ok: boolean; ledger: number; at: string } | { state: "missing" } | { state: "error" };
 
 export default function Evidence() {
   const [seen, setSeen] = useState<Record<string, Seen>>({});
   useEffect(() => {
-    let live = true;
-    const all = EVIDENCE.flatMap((g) => g.items);
+    const controller = new AbortController();
     all.forEach(async (e, i) => {
       await new Promise((r) => setTimeout(r, i * 120)); // be gentle with the public API
+      if (controller.signal.aborted) return;
       try {
-        const r = await fetch(`${NETWORK.horizonUrl}/transactions/${e.hash}`);
-        if (!live) return;
+        const r = await fetch(`${NETWORK.horizonUrl}/transactions/${e.hash}`, {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
+        });
+        if (controller.signal.aborted) return;
         if (r.status === 404) return setSeen((s) => ({ ...s, [e.hash]: { state: "missing" } }));
+        if (!r.ok) throw new Error("Horizon request failed");
         const j = await r.json();
+        if (controller.signal.aborted) return;
+        if (j.hash !== e.hash || typeof j.successful !== "boolean" ||
+            !Number.isInteger(j.ledger) || typeof j.created_at !== "string" ||
+            !Number.isFinite(Date.parse(j.created_at))) {
+          throw new Error("Invalid Horizon transaction");
+        }
         setSeen((s) => ({ ...s, [e.hash]: { state: "found", ok: j.successful, ledger: j.ledger, at: j.created_at } }));
-      } catch { if (live) setSeen((s) => ({ ...s, [e.hash]: { state: "error" } })); }
+      } catch { if (!controller.signal.aborted) setSeen((s) => ({ ...s, [e.hash]: { state: "error" } })); }
     });
-    return () => { live = false; };
+    return () => controller.abort();
   }, []);
 
-  const all = EVIDENCE.flatMap((g) => g.items);
-  const checked = all.filter((e) => seen[e.hash]?.state === "found");
-  const matching = checked.filter((e) => { const s = seen[e.hash] as { ok: boolean }; return s.ok === (e.expect === "success"); });
+  const completed = Object.keys(seen).length;
+  const matching = all.filter((e) => {
+    const receipt = seen[e.hash];
+    return receipt?.state === "found" && receipt.ok === (e.expect === "success");
+  }).length;
+  const unavailable = Object.values(seen).filter((s) => s.state === "error" || s.state === "missing").length;
+  const mismatched = completed - matching - unavailable;
 
   return (
     <div className="wrap">
       <div className="page-hero">
         <div className="eyebrow">Evidence</div>
-        <h1>Every claim is a <em>transaction.</em></h1>
+        <h1>Testnet transaction <em>receipts.</em></h1>
         <p className="lead">
-          No mock-ups and no simulations behind a claim. Each line below links to a real testnet transaction, and this page checks it
-          against the ledger right now. Refusals were sent anyway, so the network recorded them as failed, with the reason.
+          These {all.length} selected receipts link to the testnet ledger. Horizon confirms each transaction's recorded success or failure.
+          Open a receipt to inspect the operation, token movements and other effects.
         </p>
-        <div className="row" style={{ marginTop: 22 }}>
-          <span className={`pill ${checked.length === all.length && matching.length === all.length ? "ok" : "neutral"}`}>
-            {checked.length < all.length ? <><span className="spin" /> Checking {checked.length}/{all.length} on the ledger…</> : `${matching.length} of ${all.length} match the ledger`}
+        <div className="row" style={{ marginTop: 22, flexWrap: "wrap" }}>
+          <span className={`pill ${matching === all.length ? "ok" : "neutral"}`}>
+            {completed < all.length ? <><span className="spin" /> Checked {completed}/{all.length} receipts…</> : `${matching} of ${all.length} outcomes match`}
           </span>
-          <span className="faint small">Source: Stellar Horizon (testnet), read live.</span>
+          {mismatched > 0 && <span className="pill warn">{mismatched} unexpected {mismatched === 1 ? "outcome" : "outcomes"}</span>}
+          {unavailable > 0 && <span className="pill warn">{unavailable} unavailable</span>}
+          <span className="faint small">Live from Stellar Horizon on testnet</span>
         </div>
       </div>
 
@@ -55,9 +72,9 @@ export default function Evidence() {
 
       <section style={{ paddingTop: 18 }}>
         <div className="note">
-          The full record (87 transactions, contract IDs, build hashes, test results and how to reproduce each step) is in{" "}
+          The full record includes additional transactions, contract IDs, build hashes, test results and reproduction steps in{" "}
           <a href={`${REPO}/blob/main/docs/EVIDENCE.md`} target="_blank" rel="noreferrer">docs/EVIDENCE.md</a>.
-          Failed transactions were built with the official Stellar JS SDK without the wallet's pre-send check (<code>scripts/evidence/</code>).
+          {" "}The <a href={`${REPO}/tree/main/docs/evidence-archive`}>offline archive</a> stores the full set of cited transactions.
         </div>
       </section>
     </div>

@@ -55,16 +55,16 @@ The rules were re-read on 14 Dec 2026: [Official Rules](https://dorahacks.io/hac
    - It tells the story: one price lied, a pool lost about $10M, and here is how Crosscheck stops it.
    - It shows **live verdicts** from our testnet contract on a price ticket: every source's reading, the agreed price, and a verdict stamp ("prices agree" or "no price"), read from the ledger every 20 s.
 2. **Try the attack** (interactive, real testnet transactions).
-   - Two pools side by side: one trusts a single source, one uses Crosscheck.
+   - The page opens with receipts and the recorded video. The visitor can reveal the wallet steps to use the two demo pools.
    - The visitor connects a testnet wallet, gets free test tokens, pumps the fake price 100x, and tries to borrow from both.
    - One pool lends; the Crosscheck pool refuses (recorded on-chain as a failed transaction) and still lends honestly during the attack. Every outcome links to the real transaction.
 3. **Check a pool.**
    - For each lending pool: where each asset's price comes from, with flags for "single source" and "crosschecked"; whether today's sources agree; and how much of each collateral asset could actually be sold, compared with how much the pool accepts.
    - Reads mainnet pools read-only, and testnet pools (D5).
-4. **Launch a protected pool.** (Built 15 Dec.)
+4. **Launch a protected pool.** (Built 15 Dec.) The page leads with the recorded launch and keeps the live verdict preview available without a wallet.
    - A guided wizard: the visitor's wallet deploys their own Crosscheck (from the installed v3 code), a Blend v2 pool through Blend's factory with it as the oracle, reserves, a backstop, and opens the pool. Ten signatures; live verdict and pool status read back from the ledger. Testnet.
    - Before signing, the visitor chooses the assets (tUSDC, tBTC, tXLM), each asset's sources and maximum ages, the band, the minimum, the collateral factor and the timelock, within fixed limits, starting from suggested settings; a live preview shows the verdict each asset would get right now (Crosscheck's rule in TypeScript, matched against the contract). Run end to end with custom choices on 15 Dec (EVIDENCE).
-5. **Evidence.** Every transaction behind a claim, checked against the ledger when the page opens.
+5. **Evidence.** Checks the recorded success or failure of selected testnet receipts when the page opens. The linked evidence record and offline archive cover all cited transactions.
 6. **Developers** (built 15 Dec, Phase 3): a docs sidebar and editor-style code panels (tabs, line numbers, copy, download). Quickstart in CLI, TypeScript, the plain SDK and Rust (the Rust example compiled against soroban-sdk 30); interface, types, verdict steps and errors; Blend integration; the TypeScript client; `llms.txt` and `skill.md` shown in full; security and limits; changelog. `#/integrate` still opens it.
 
 ### 3.3 Developer kit

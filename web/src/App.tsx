@@ -95,7 +95,7 @@ export default function App() {
               {Object.entries(ROUTES).filter(([k]) => k && k !== "integrate").map(([k, v]) => (
                 <a key={k} href={`#/${k}`} className={r === k || (k === "developers" && r === "integrate") ? "on" : ""} aria-current={r === k ? "page" : undefined}>{v.title}</a>
               ))}
-              <span className="nav-ledger" title="Every number on this site is read live from Stellar testnet">
+              <span className="nav-ledger" title="Latest Stellar testnet ledger">
                 <i className="ping" />{ledger ? `testnet · ${ledger.toLocaleString()}` : "testnet"}
               </span>
             </nav>

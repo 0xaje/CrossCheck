@@ -1,7 +1,19 @@
-// The transactions behind every claim. Each one is checked live against the ledger when the Evidence page opens.
+// Selected testnet receipts. The Evidence page checks their recorded outcomes against Horizon.
 // Source: docs/EVIDENCE.md. `expect` is the outcome we claim: "success" or "failed" (a refusal recorded on purpose).
 export type Ev = { hash: string; what: string; expect: "success" | "failed" };
 export type EvGroup = { title: string; note: string; items: Ev[] };
+
+export const RECEIPTS = {
+  attackVerdict: { hash: "6649527bee42f7473fc9d523f1307b4d9780ab01d4a69551e3b5fbbd0002905e", what: "Crosscheck's verdict during the move: the demo feed is an outlier; Reflector and RedStone agree at $0.1182", expect: "success" },
+  refusedBorrow: { hash: "30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502", what: "Crosschecked pool refused the 3,000 tUSDC borrow: at the honest price, ~$59 of collateral can't support it (Blend error #1205)", expect: "failed" },
+  honestBorrow: { hash: "a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87", what: "During the attack, an honest 20 tUSDC borrow from the Crosschecked pool is lent: no pause", expect: "success" },
+  singleSourceBorrow: { hash: "47f2317f5c594a26e2ab8939fd90e03ee447d1986991b5f2f92f4f07c21dc542", what: "Single-source pool lent 3,000 tUSDC against ~$59 of collateral", expect: "success" },
+  launchOracle: { hash: "894e2bdb4caf4ba00e626acfa93a9f2ef3cc31d2d8a11b0cde690085275167f0", what: "Launch everything: deployed the account's own Crosscheck", expect: "success" },
+  launchPool: { hash: "347b4f34471e0faa3f554109e9a46140bd447fbd608976fd3b9cf8595d42aa7e", what: "Created a Blend pool priced by it", expect: "success" },
+  launchActive: { hash: "ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694", what: "Blend set that pool to active (10th approval)", expect: "success" },
+  singleSourceRepay: { hash: "1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9", what: "Single-source demo pool received a net 3,000.0069 tUSDC for repayment. Final positions were checked separately.", expect: "success" },
+  crosscheckedWithdraw: { hash: "1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3", what: "Crosschecked demo pool returned 500 tXLM of collateral. This receipt covers that pool only.", expect: "success" },
+} satisfies Record<string, Ev>;
 
 export const EVIDENCE: EvGroup[] = [
   {
@@ -19,10 +31,10 @@ export const EVIDENCE: EvGroup[] = [
     note: "15 Dec 2026, from a new wallet, against the v3 demo. The demo feed was moved 100×. Crosscheck outvoted it with Reflector and RedStone, so the Crosschecked pool kept the honest price: it refused the 3,000 borrow and kept lending honestly. The single-source pool lent.",
     items: [
       { hash: "6a1d11230b0deb043058b3bfd733b3962f1a1eff6130c89036167415fefe64d1", what: "Demo price of tXLM moved 100× ($0.1182 → $11.82)", expect: "success" },
-      { hash: "6649527bee42f7473fc9d523f1307b4d9780ab01d4a69551e3b5fbbd0002905e", what: "Crosscheck's verdict during the move: the demo feed is an outlier; Reflector and RedStone agree at $0.1182", expect: "success" },
-      { hash: "30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502", what: "Crosschecked pool refused the 3,000 tUSDC borrow: at the honest price, ~$59 of collateral can't support it (Blend error #1205)", expect: "failed" },
-      { hash: "a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87", what: "During the attack, an honest 20 tUSDC borrow from the Crosschecked pool is lent: no pause", expect: "success" },
-      { hash: "47f2317f5c594a26e2ab8939fd90e03ee447d1986991b5f2f92f4f07c21dc542", what: "Single-source pool lent 3,000 tUSDC against ~$59 of collateral", expect: "success" },
+      RECEIPTS.attackVerdict,
+      RECEIPTS.refusedBorrow,
+      RECEIPTS.honestBorrow,
+      RECEIPTS.singleSourceBorrow,
     ],
   },
   {
@@ -51,11 +63,11 @@ export const EVIDENCE: EvGroup[] = [
       { hash: "527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0", what: "Crosschecked pool refused the 3,000 tUSDC borrow: at the agreed $0.1191, ~$59.57 of collateral can't support it (Blend #1205)", expect: "failed" },
       { hash: "c88c4291a94c823828d467fd87f32ff238beacbd29db48c3e1c24ff934b80e04", what: "Crosschecked pool still lent an honest 20 tUSDC during the attack", expect: "success" },
       { hash: "3ad57edc9d21a054ab57fa245a199403108d66c544d1137c35b183437de3806c", what: "Single-source pool lent 3,000 tUSDC on the fake price", expect: "success" },
-      { hash: "894e2bdb4caf4ba00e626acfa93a9f2ef3cc31d2d8a11b0cde690085275167f0", what: "Launch everything: deployed the account's own Crosscheck", expect: "success" },
-      { hash: "347b4f34471e0faa3f554109e9a46140bd447fbd608976fd3b9cf8595d42aa7e", what: "Created a Blend pool priced by it", expect: "success" },
-      { hash: "ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694", what: "Blend set that pool to active (10th approval)", expect: "success" },
-      { hash: "1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9", what: "Repaid the single-source loan: 3,000.0069 tUSDC with interest", expect: "success" },
-      { hash: "1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3", what: "Withdrew the 500 tXLM collateral: no debt left in either pool", expect: "success" },
+      RECEIPTS.launchOracle,
+      RECEIPTS.launchPool,
+      RECEIPTS.launchActive,
+      RECEIPTS.singleSourceRepay,
+      RECEIPTS.crosscheckedWithdraw,
     ],
   },
   {

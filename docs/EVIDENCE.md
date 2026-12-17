@@ -3,6 +3,7 @@
 Every claim Crosscheck makes should be checkable here. All items are on **Stellar testnet** (Protocol 30), unless marked otherwise.
 
 - **Transactions:** open them on [stellar.expert](https://stellar.expert/explorer/testnet) or [Stellar Lab](https://lab.stellar.org).
+- The [live Evidence page](https://crosscheck-five-flame.vercel.app/#/evidence) checks success or failure for a selected subset of these receipts. The archive covers the full record. Inspect the individual operations and effects to substantiate the claims.
 - **Times:** UTC.
 - **Upkeep:** new evidence is added when it happens; nothing is ever edited to look better.
 - **Kept after a testnet reset.** Every transaction cited here is archived, signed envelope and full result, in [`docs/evidence-archive/`](evidence-archive/README.md); `node scripts/evidence/verify.mjs` checks the hashes and signatures with no network.
@@ -140,7 +141,7 @@ Read back afterwards: pool `CCHHIPY5N6VBMQPDVJOXIKM5S6TWVXHXOPIGPLK343CM4B45I5XL
 | Withdraw collateral: single-source pool | 6270157 | [`c49caefe…`](https://stellar.expert/explorer/testnet/tx/c49caefe7578fc005a4660d0286e85a6c578089ee83f9f4bc6643662a3c723cf) | 500 tXLM returned |
 | Withdraw collateral: Crosschecked pool | 6270159 | [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) | 500 tXLM returned |
 
-Blend takes the amount sent and refunds what is above the debt in the same transaction (the 0.01% margin the page adds). Read back afterwards: `get_positions` for the account returns no collateral and no debt in either demo pool; the wallet holds 1,000 tXLM and 99.9930 tUSDC (3,120 before; 3,020.0070 repaid).
+Each repayment receipt shows the net payment to its named demo pool. Each withdrawal receipt shows collateral returned by its named pool. The reported zero debt and collateral in both pools come from separate `get_positions` reads after withdrawal. The wallet then held 1,000 tXLM and 99.9930 tUSDC.
 
 ## Crosscheck v2 (14 Dec 2026, kept live as a record)
 

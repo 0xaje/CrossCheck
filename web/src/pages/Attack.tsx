@@ -9,6 +9,8 @@ import {
   hasTrustline, i128, invoke, lastprice, poolPositions, prepareRefusable, read, sendPrepared, sumMap, tokenBalance,
 } from "../lib/chain";
 import { short, sign, useWallet } from "../lib/wallet";
+import RecordedRun from "../components/RecordedRun";
+import { RECEIPTS } from "../lib/evidence";
 
 const TXLM: AssetKey = { tag: "Stellar", values: [C.tXLM] };
 const U = 10_000_000n; // 7 decimals
@@ -23,6 +25,8 @@ type Log = { step: string; sent?: Sent; note?: string; reasons?: string[] };
 
 export default function Attack() {
   const { address, wrongNetwork } = useWallet();
+  const [showWalletSteps, setShowWalletSteps] = useState(false);
+  const walletStepsVisible = !!address || showWalletSteps;
   const [live, setLive] = useState<Live | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -188,13 +192,26 @@ export default function Attack() {
         <div className="eyebrow">Try the attack · demo on testnet</div>
         <h1>Move the price. <em>Watch who lends.</em></h1>
         <p className="lead">
-          Two demo lending pools hold the same tokens. One trusts a single price feed; the other asks Crosscheck. You'll push the price 100× and
-          try to borrow 3,000 tUSDC from both. Everything is a real testnet transaction signed in your wallet. Test tokens only, no real money.
+          Two demo lending pools hold the same tokens. One trusts a single price feed. The other asks Crosscheck.
         </p>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 20, alignItems: "start" }} id="attack-grid">
-        <div className="panel">
+      <RecordedRun
+        title="Recorded testnet attack"
+        receipts={[RECEIPTS.attackVerdict, RECEIPTS.refusedBorrow, RECEIPTS.singleSourceBorrow, RECEIPTS.honestBorrow]}
+        actions={<>
+          <a className="btn primary" href="https://youtu.be/zuefobf4rfE">Watch the 3-minute demo</a>
+          {!address && <button className="btn" aria-expanded={walletStepsVisible} aria-controls="attack-wallet-steps"
+            onClick={() => setShowWalletSteps((visible) => !visible)}>
+            {walletStepsVisible ? "Hide wallet steps" : "Run it with your wallet"}
+          </button>}
+        </>}
+      >
+        On 15 Dec 2026, Crosscheck outvoted the manipulated demo feed. The receipts show how each pool responded.
+      </RecordedRun>
+
+      <div className="grid" style={{ gridTemplateColumns: walletStepsVisible ? "minmax(0,1.35fr) minmax(0,1fr)" : "minmax(0,38rem)", gap: 20, alignItems: "start" }} id="attack-grid">
+        <div className="panel" id="attack-wallet-steps" hidden={!walletStepsVisible}>
           <div className="pad row spread" style={{ borderBottom: "1px solid var(--line)" }}>
             {address ? (
               <span className="row small"><span className="pill ok">Connected</span><a className="mono" href={explorerAccount(address)} target="_blank" rel="noreferrer">{short(address)}</a>
@@ -238,7 +255,7 @@ export default function Attack() {
         </div>
 
         <div className="stack" style={{ position: "sticky", top: 92, display: "grid", gap: 40 }}>
-          <div className="panel pad">
+          <div className="panel pad" hidden={!walletStepsVisible}>
             <div className="eyebrow" style={{ marginBottom: 12 }}>Your positions (read from the pools)</div>
             {address && live ? (
               <div className="grid g2" style={{ gap: 12 }}>
@@ -261,7 +278,7 @@ export default function Attack() {
           undercollateralised loan, just as a real pool would after a price manipulation.
         </div>
       </section>
-      <style>{`@media (max-width: 980px){ #attack-grid{grid-template-columns:1fr!important} #attack-grid .stack{position:static!important} }`}</style>
+      <style>{`@media (max-width: 980px){ #attack-grid{grid-template-columns:1fr!important} #attack-grid .stack{position:static!important} #attack-grid .ticket > .stamp{right:-8px} }`}</style>
     </div>
   );
 }

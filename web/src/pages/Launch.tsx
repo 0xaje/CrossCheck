@@ -8,6 +8,8 @@ import { Buffer } from "buffer";
 import { C, CROSSCHECK_WASM_HASH, explorerAccount, explorerContract, explorerTx } from "../lib/config";
 import { Sent, accountInfo, addr, friendbot, i128, invoke, read, sendOp, sym, tokenBalance, u32 } from "../lib/chain";
 import { short, sign, useWallet } from "../lib/wallet";
+import RecordedRun from "../components/RecordedRun";
+import { RECEIPTS } from "../lib/evidence";
 
 const U = 10_000_000n; // 7 decimals
 const BACKSTOP_DEPOSIT = 50_000n * U; // what the launch faucet gives; enough for Blend's backstop threshold on testnet
@@ -51,6 +53,8 @@ const load = (a: string | null): Saved => { try { return a ? JSON.parse(localSto
 
 export default function Launch() {
   const { address, wrongNetwork } = useWallet();
+  const [showWalletSteps, setShowWalletSteps] = useState(false);
+  const walletStepsVisible = !!address || showWalletSteps;
   const [saved, setSaved] = useState<Saved>(() => load(address));
   const [draftLocal, setDraftLocal] = useState<Plan>(() => load(address).draft ?? suggestedPlan());
   const [name, setName] = useState("My protected pool");
@@ -227,23 +231,36 @@ export default function Launch() {
         <div className="eyebrow">Launch a protected pool · testnet</div>
         <h1>Your own pool. <em>Your own Crosscheck.</em></h1>
         <p className="lead">
-          Choose your assets and settings, see the verdict they would get right now, then deploy a Crosscheck you control and a Blend v2 lending pool
-          priced by it, from your own wallet ({signatures} signatures for {chosen.length} asset{chosen.length === 1 ? "" : "s"}). Every step is a real
-          testnet transaction you sign, and the result is yours: you are the admin of both contracts. Test tokens only, no real money.
+          Preview how your settings would price each asset, then deploy a Blend v2 pool with a Crosscheck you control.
         </p>
       </div>
+
+      <RecordedRun
+        title="Recorded testnet launch"
+        receipts={[RECEIPTS.launchOracle, RECEIPTS.launchPool, RECEIPTS.launchActive]}
+        actions={<>
+          <a className="btn primary" href="#/check?net=testnet&pool=CCHHIPY5N6VBMQPDVJOXIKM5S6TWVXOPIGPLK343CM4B45I5XLXVHX">Inspect the recorded pool</a>
+          {!address && <button className="btn" aria-expanded={walletStepsVisible} aria-controls="launch-wallet-steps"
+            onClick={() => setShowWalletSteps((visible) => !visible)}>
+            {walletStepsVisible ? "Hide wallet steps" : "Run it with your wallet"}
+          </button>}
+        </>}
+      >
+        On 15 Dec 2026, a browser wallet deployed Crosscheck and activated a Blend pool that uses it as its oracle.
+        The recorded tUSDC and tBTC verdicts both agreed. The planner below previews your choices using current feed data.
+      </RecordedRun>
 
       <div className="grid" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 20, alignItems: "start" }} id="launch-grid">
         <div className="stack" style={{ display: "grid", gap: 20 }}>
         <LaunchPlanner plan={plan} locked={!!crosscheck} onChange={setDraft} problems={planProblems} />
-        <div className="panel">
+        <div className="panel" id="launch-wallet-steps" hidden={!walletStepsVisible}>
           <div className="pad row spread" style={{ borderBottom: "1px solid var(--line)" }}>
             {address ? (
               <span className="row small"><span className="pill ok">Connected</span><a className="mono" href={explorerAccount(address)} target="_blank" rel="noreferrer">{short(address)}</a>
                 <span className="faint">· disconnect from the top bar</span></span>
             ) : (
               <span className="muted small">
-                To start, use <b>Connect wallet</b> at the top of the page with any Stellar wallet set to <b>Testnet</b>: Varial (Freighter), xBull, Lobstr, Albedo, Hana…
+                This plan requires {signatures} testnet signatures for {chosen.length} asset{chosen.length === 1 ? "" : "s"}. Use <b>Connect wallet</b> at the top of the page with any Stellar wallet set to <b>Testnet</b>: Varial (Freighter), xBull, Lobstr, Albedo, Hana…
               </span>
             )}
           </div>
@@ -290,7 +307,7 @@ export default function Launch() {
         </div>
 
         <div className="stack" style={{ position: "sticky", top: 92, display: "grid", gap: 20 }}>
-          <div className="panel pad">
+          <div className="panel pad" hidden={!walletStepsVisible}>
             <div className="eyebrow" style={{ marginBottom: 12 }}>What you'll own (read from the ledger)</div>
             {address ? (
               <dl className="kv small">
