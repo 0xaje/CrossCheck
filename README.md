@@ -26,9 +26,6 @@ The live page checks success or failure for its selected receipts. The [complete
 
 [CI results](https://github.com/0xaje/CrossCheck/actions/workflows/ci.yml) · [Architecture](docs/ARCHITECTURE.md)
 
-<details>
-<summary>Product details, architecture, roadmap and developer setup</summary>
-
 ## Contents
 
 - [The problem](#the-problem)
@@ -312,8 +309,6 @@ OUT=deployments/my-testnet.env bash scripts/deploy-demo-testnet.sh        # opti
 - **Mainnet launch.** Deploy Crosscheck reading Reflector, RedStone and Chainlink mainnet for XLM, USDC, BTC, EURC and USTRY. The admin key goes in the owner's own wallet.
 - **Audit** before any pool relies on it with real funds.
 - **A launcher contract** so that launching a pool takes one or two signatures instead of ten.
-
-</details>
 
 ## License
 
