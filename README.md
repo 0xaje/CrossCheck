@@ -20,7 +20,7 @@ All five steps work without a wallet.
 | [Protected pool still lent at the agreed price](https://stellar.expert/explorer/testnet/tx/a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87) | A 20 tUSDC borrow succeeded in the same demo while the outlier was present. | That the agreed price was correct in the market. |
 | [Browser-wallet launch reached active status](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) | Blend activated the pool created in the recorded launch. | That the new pool had lending liquidity or borrowers. Those require separate deposit or borrow records. |
 
-The "35 of 35" badge on the Evidence page is the site's own check against Horizon. Anyone can repeat it for any receipt with `curl https://horizon-testnet.stellar.org/transactions/<hash>` and check the `successful` field.
+The badge on the Evidence page shows how many receipt outcomes have been verified on Horizon. Anyone can repeat the check with `curl https://horizon-testnet.stellar.org/transactions/<hash>` and inspect the `successful` field.
 
 The live page checks success or failure for its selected receipts. The [complete evidence record](docs/EVIDENCE.md) explains the effects and the [offline archive](docs/evidence-archive/README.md) covers every cited transaction.
 
