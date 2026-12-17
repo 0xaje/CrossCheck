@@ -14,11 +14,13 @@ Crosscheck is a price source for Stellar lending pools that checks prices from i
 
 All five steps work without a wallet.
 
-| Testnet receipt | What it shows |
-|---|---|
-| [Protected pool refused the inflated borrow](https://stellar.expert/explorer/testnet/tx/30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502) | Blend recorded a failed 3,000 tUSDC borrow in the protected demo pool. |
-| [Protected pool still lent at the agreed price](https://stellar.expert/explorer/testnet/tx/a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87) | A 20 tUSDC borrow succeeded in the same demo while the outlier was present. |
-| [Browser-wallet launch reached active status](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) | Blend activated the pool created in the recorded launch. |
+| Testnet receipt | What it shows | What it does not show |
+|---|---|---|
+| [Protected pool refused the inflated borrow](https://stellar.expert/explorer/testnet/tx/30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502) | Blend recorded a failed 3,000 tUSDC borrow in the protected demo pool. | That another pool would also refuse, or that no honest loan went through. See the next row. |
+| [Protected pool still lent at the agreed price](https://stellar.expert/explorer/testnet/tx/a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87) | A 20 tUSDC borrow succeeded in the same demo while the outlier was present. | That the agreed price was correct in the market. |
+| [Browser-wallet launch reached active status](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) | Blend activated the pool created in the recorded launch. | That the new pool had lending liquidity or borrowers. Those require separate deposit or borrow records. |
+
+The "35 of 35" badge on the Evidence page is the site's own check against Horizon. Anyone can repeat it for any receipt with `curl https://horizon-testnet.stellar.org/transactions/<hash>` and check the `successful` field.
 
 The live page checks success or failure for its selected receipts. The [complete evidence record](docs/EVIDENCE.md) explains the effects and the [offline archive](docs/evidence-archive/README.md) covers every cited transaction.
 
@@ -151,22 +153,22 @@ More in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | Demo pools for *Try the attack* (demo only) | [`CBI6ZK…S4O3`](https://stellar.expert/explorer/testnet/contract/CBI6ZK7GACH3BUJNQOHYYDKDOY7K322LNVCAHSUYXABS3NBBRH7BS4O3) single source, [`CCZ2RZ…5ECI`](https://stellar.expert/explorer/testnet/contract/CCZ2RZYQMA6RWLHIUGZXHOAZOPQV4WZQPQ6Z72BUCJDDMY4LHOW45ECI) Crosschecked | |
 | Stellar Registry name | `unverified/crosscheck` → Crosscheck v3 | |
 
-**Recorded results.** Each links to the transaction on stellar.expert; the [Evidence page](https://crosscheck-five-flame.vercel.app/#/evidence) checks all of them against the ledger when it opens, and [`docs/EVIDENCE.md`](docs/EVIDENCE.md) lists every one.
+**Recorded results.** Each links to the transaction on stellar.expert; the [Evidence page](https://crosscheck-five-flame.vercel.app/#/evidence) checks the selected transaction outcomes against Horizon when it opens, and [`docs/EVIDENCE.md`](docs/EVIDENCE.md) lists every one.
 
-| Result | Ledger outcome | Transaction |
+| Transaction | What it shows | What it does not show |
 |---|---|---|
-| BTC: Reflector, RedStone and Chainlink agree within 10 bps (verdict recorded) | succeeded | [`b23d9625…`](https://stellar.expert/explorer/testnet/tx/b23d9625f248a57559079cc2ee220b1dc0efb1cdc82204565b085f36945b121f) |
-| A real borrow priced through Crosscheck v3: 1 tBTC collateral, 10,000 tUSDC | succeeded | [`46699eb4…`](https://stellar.expert/explorer/testnet/tx/46699eb4bde686dfb385e85fb705add2a8efc59f6f9918c7ca76ad29d30deeda) |
-| Attack replay: the Crosschecked pool refuses 3,000 tUSDC against about $59 of collateral (Blend #1205) | failed, as claimed | [`30520afd…`](https://stellar.expert/explorer/testnet/tx/30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502) |
-| Same moment: the single-source pool lends 3,000 tUSDC | succeeded | [`47f2317f…`](https://stellar.expert/explorer/testnet/tx/47f2317f5c594a26e2ab8939fd90e03ee447d1986991b5f2f92f4f07c21dc542) |
-| During the attack an honest 20 tUSDC borrow is still lent | succeeded | [`a14bc82e…`](https://stellar.expert/explorer/testnet/tx/a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87) |
-| Two sources that disagree: no price, no loan (v2) | failed, as claimed | [`e09db9df…`](https://stellar.expert/explorer/testnet/tx/e09db9df10ad8c5be9fdab1457875b547b28af7afd96c9b4a3cfcc2c2c0cbb36) |
-| Timelock: applying a source change early is refused (error #6) | failed, as claimed | [`c8b8d6d2…`](https://stellar.expert/explorer/testnet/tx/c8b8d6d28fcbbd127c88136644951fea6593d27b5fed06ff6fe10e07e9fc4cbe) |
-| Real wallet (Varial, new account): the 3,000 borrow refused at the agreed $0.1191 | failed, as claimed | [`527cd241…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) |
-| Real wallet: *Launch everything* ends with the new pool set to active | succeeded | [`ca51de97…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) |
-| Real wallet: the single-source demo pool received 3,000.0069 tUSDC net for repayment | succeeded | [`1b1a18f3…`](https://stellar.expert/explorer/testnet/tx/1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9) |
-| Real wallet: the Crosschecked demo pool returned 500 tXLM of collateral | succeeded | [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) |
-| Registered as `unverified/crosscheck` in the Stellar Registry | succeeded | [`9d45f65c…`](https://stellar.expert/explorer/testnet/tx/9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19) |
+| [`b23d9625…`](https://stellar.expert/explorer/testnet/tx/b23d9625f248a57559079cc2ee220b1dc0efb1cdc82204565b085f36945b121f) | A successful BTC refresh call. The recorded verdict reports 10 bps agreement. | Independent confirmation of the BTC market price or its freshness today. |
+| [`46699eb4…`](https://stellar.expert/explorer/testnet/tx/46699eb4bde686dfb385e85fb705add2a8efc59f6f9918c7ca76ad29d30deeda) | The borrower sent 1 tBTC to the pool, which transferred 10,000 tUSDC back. | The correctness of the oracle price or the borrower's later debt balance. |
+| [`30520afd…`](https://stellar.expert/explorer/testnet/tx/30520afdbdcce4e53188ab6e64a1ac82737dbedafc4411bf49de3d9b21f64502) | The 3,000 tUSDC borrow failed on the protected demo pool. | How another pool would respond or whether a smaller borrow could succeed. |
+| [`47f2317f…`](https://stellar.expert/explorer/testnet/tx/47f2317f5c594a26e2ab8939fd90e03ee447d1986991b5f2f92f4f07c21dc542) | The single-source demo pool transferred 3,000 tUSDC to the borrower. | How the protected pool would respond or how the collateral would trade in the market. |
+| [`a14bc82e…`](https://stellar.expert/explorer/testnet/tx/a14bc82ec5fab1e0fdf9aec85f2b004cab5b76cddbae49f720a6452551c02e87) | The protected demo pool transferred 20 tUSDC to the borrower. | That the agreed price was correct in the market. |
+| [`e09db9df…`](https://stellar.expert/explorer/testnet/tx/e09db9df10ad8c5be9fdab1457875b547b28af7afd96c9b4a3cfcc2c2c0cbb36) | The 3,000 tUSDC borrow failed on the two-source v2 demo pool. | How other pools would respond or whether that pool could lend later. |
+| [`c8b8d6d2…`](https://stellar.expert/explorer/testnet/tx/c8b8d6d28fcbbd127c88136644951fea6593d27b5fed06ff6fe10e07e9fc4cbe) | Crosscheck v2 rejected an early apply call for ETH (StillLocked). | Whether a later apply call on that feed would succeed. |
+| [`527cd241…`](https://stellar.expert/explorer/testnet/tx/527cd2411955277191cde539229a7a2f2a4f382cd83ebe8b99b55c61d57dffe0) | The protected demo pool rejected this browser-wallet run's 3,000 tUSDC borrow. | How other pools would respond or whether a smaller borrow could succeed. |
+| [`ca51de97…`](https://stellar.expert/explorer/testnet/tx/ca51de977cfeb6349b4925d3081cdf70e0399233f4bb718ea037ba43c8c11694) | The new Blend pool accepted `update_status`. The recorded pool-state read confirms active status. | That the new pool had lending liquidity or borrowers. |
+| [`1b1a18f3…`](https://stellar.expert/explorer/testnet/tx/1b1a18f3cfb206c92048218a9ea8c2c6cce544f54259597e81437f04746393c9) | The single-source demo pool received 3,000.3069285 tUSDC and refunded 0.2999873, for a net payment of 3,000.0069412. | A zero debt balance or Crosscheck oracle behavior. The withdrawal shows collateral returned, and a separate pool-state read shows the final position. |
+| [`1ad00a44…`](https://stellar.expert/explorer/testnet/tx/1ad00a4438a42391db6273641622b0a6075c65e5e95f7db72298fd554e8bf6d3) | The Crosschecked demo pool returned 500 tXLM to the borrower. | The final debt or collateral balance. Those balances come from a separate pool-state read. |
+| [`9d45f65c…`](https://stellar.expert/explorer/testnet/tx/9d45f65cb9e05dac2ee8f94e762c9fb66896074ea8e7cab09c4c7db8e062dc19) | The registry accepted a crosscheck registration for the Crosscheck v2 contract. | An audit, endorsement or the alias's current target. |
 
 The [repayments and withdrawals](docs/EVIDENCE.md#real-wallet-run-on-the-live-website-15-dec-2026) are four separate receipts. The final zero positions in both demo pools come from separate pool state reads.
 
